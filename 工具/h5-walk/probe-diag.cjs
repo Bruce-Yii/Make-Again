@@ -1,0 +1,18 @@
+const puppeteer = require('puppeteer-core')
+const sleep = (ms) => new Promise(r => setTimeout(r, ms))
+;(async () => {
+  const browser = await puppeteer.launch({ executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', headless: 'new', args: ['--no-sandbox'] })
+  const page = await browser.newPage()
+  await page.setViewport({ width: 390, height: 844, isMobile: true })
+  const logs = []
+  page.on('pageerror', e => logs.push('PAGE-ERR ' + (e.stack || e.message).slice(0, 400)))
+  page.on('console', m => logs.push(m.type().toUpperCase() + ' ' + m.text().slice(0, 200)))
+  page.on('requestfailed', r => logs.push('REQFAIL ' + r.url().slice(0, 100)))
+  page.on('response', r => { if (r.status() >= 400) logs.push('HTTP ' + r.status() + ' ' + r.url().slice(0, 100)) })
+  await page.goto('https://b1sdclst20lx.app.qmuse.pub', { waitUntil: 'networkidle2', timeout: 45000 })
+  await sleep(4000)
+  const globals = await page.evaluate(() => Object.keys(window).filter(k => /MUSE|QMUSE|DSL/i.test(k)).slice(0, 20))
+  console.log(logs.slice(0, 14).join('\n'))
+  console.log('--- globals: ' + globals.join(', '))
+  await browser.close()
+})()

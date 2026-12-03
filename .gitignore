@@ -1,0 +1,47 @@
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+.local/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 本地数据库与上传
+*.sqlite3
+*.sqlite3-journal
+源码/backend/.local/
+
+# 环境与密钥
+.env
+.env.*
+!.env.example
+.npmrc
+
+# 临时与日志
+*.log
+lark-im-resources/
+lark-im-resources
+tmp/
+.cache/
+
+# 工具目录下的探针依赖
+工具/h5-walk/node_modules/
+工具/h5-walk/package-lock.json
+
+# 大体积素材：截图实测里只有精选图入库，其余保留本地
+截图实测/h5/
+截图实测/farewell/
+截图实测/qmuse/
+
+# 原始 zip 源码包（另有大仓库留存）
+makeagain-源码-*.zip
+
+# 系统
+Thumbs.db
+.DS_Store
+
+# QMuse 平台日志（每次 import 都产生，无源码价值）
+h5-qmuse/.qmuse/logs/
+

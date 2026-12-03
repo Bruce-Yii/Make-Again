@@ -1,0 +1,17 @@
+const puppeteer = require('puppeteer-core')
+const fs = require('fs')
+const sleep = (ms) => new Promise(r => setTimeout(r, ms))
+;(async () => {
+  const OUT = process.argv[2]
+  const browser = await puppeteer.launch({ executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', headless: 'new', args: ['--no-sandbox'] })
+  const page = await browser.newPage()
+  await page.setViewport({ width: 1440, height: 1200 })
+  await page.goto('https://emerge.alipay.com/', { waitUntil: 'networkidle2', timeout: 45000 })
+  await sleep(4000)
+  await page.evaluate(async () => { for (let i = 0; i < 10; i++) { window.scrollBy(0, window.innerHeight); await new Promise(r => setTimeout(r, 350)) } window.scrollTo(0, 0) })
+  await sleep(2000)
+  const text = await page.evaluate(() => document.body.innerText.replace(/\n{3,}/g, '\n\n').trim())
+  fs.writeFileSync(OUT, '抓取时间：2026-12-04 06:10（北京时间）\n来源：https://emerge.alipay.com/\n\n' + text, 'utf8')
+  console.log('长度 ' + text.length)
+  await browser.close()
+})()

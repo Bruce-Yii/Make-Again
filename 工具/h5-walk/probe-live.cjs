@@ -1,0 +1,21 @@
+const puppeteer = require('puppeteer-core')
+const sleep = (ms) => new Promise(r => setTimeout(r, ms))
+;(async () => {
+  const OUT = process.argv[3]
+  const browser = await puppeteer.launch({ executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', headless: 'new', args: ['--no-sandbox'] })
+  const page = await browser.newPage()
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+  const errs = []
+  page.on('pageerror', e => errs.push('PAGE-ERR ' + String(e).slice(0, 160)))
+  page.on('console', m => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text().slice(0, 160)) })
+  page.on('response', async r => { if (r.url().includes('/api/')) errs.push('API ' + r.status() + ' ' + r.url().slice(0, 90)) })
+  await page.goto(process.argv[2], { waitUntil: 'networkidle2', timeout: 45000 })
+  await sleep(4000)
+  await page.screenshot({ path: OUT + '/qmuse-1.png' })
+  const text = await page.evaluate(() => document.body.innerText.replace(/\n+/g, ' | ').slice(0, 300))
+  const frames = page.frames().map(f => f.url())
+  console.log('TEXT: ' + text)
+  console.log('FRAMES: ' + frames.join(' , '))
+  console.log('ERRS: ' + (errs.slice(0, 6).join(' || ') || 'none'))
+  await browser.close()
+})()
