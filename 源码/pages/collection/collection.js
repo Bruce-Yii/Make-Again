@@ -11,8 +11,10 @@ Page({
       globalData.pendingChatGuide = true
       this.setData({ active: 'letters' })
       wx.pageScrollTo({ scrollTop: 0, duration: 0 })
-    } else if (!globalData.pendingChatGuide && this.data.active !== 'board') {
-      this.setData({ active: 'board' })
+    } else if (!globalData.pendingChatGuide) {
+      // 从信箱/照片墙/时光相册返回时，洞洞板必须回到可见状态，
+      // 否则挂件是隐藏的，再点就没反应（元素尺寸为 0，点击落不到它身上）。
+      if (this.data.active !== 'board') this.setData({ active: 'board' })
     }
     this.setData({ showChatGuide: !!globalData.pendingChatGuide })
     this.syncGuideTabBar()
@@ -35,7 +37,11 @@ Page({
     const key = event.currentTarget.dataset.key
     const route = { letters: '/pages/mailbox/mailbox', photos: '/pages/wall/wall', memories: '/pages/album/album' }[key]
     if (route) {
-      wx.navigateTo({ url: route, fail: () => showError(new Error('暂时打不开，请稍后再试。')) })
+      // 这三个页面挂的是整包单文件应用，最大的一个有好几 MB。
+      // 同步 navigateTo 会把点击后的渲染一起卡住，先让当前帧画完再跳。
+      setTimeout(() => {
+        wx.navigateTo({ url: route, fail: () => showError(new Error('暂时打不开，请稍后再试。')) })
+      }, 0)
       return
     }
     this.setData({ active: key })

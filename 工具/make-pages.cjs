@@ -150,7 +150,11 @@ Page({
   },
 
   onUnload() {
-    // iframe 里的动画循环会随文档销毁自动停，这里只需断开引用
+    // 包里有动画循环和 canvas，切走时必须把 iframe 从文档里摘掉，
+    // 否则它会在后台继续跑。三个包同时活着会吃掉大量内存，
+    // 表现是后打开的那个静默失败（navigateTo 没有报错但页面不出现）。
+    const host = document.querySelector('[data-pkg="${job.name}"]')
+    if (host) host.innerHTML = ''
     this._frame = null
   }
 })
