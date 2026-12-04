@@ -50,21 +50,52 @@ for (const job of JOBS) {
 `, 'utf8')
 
   // ---- style.js / scriptSource.js：给 iframe 用 ----
+  // 注意：scriptSource 里已经把 assets 内联进去了（iframe 里没有 require），
+  //       所以页面的 js 只 require 它，不要再 require assets，
+  //       否则同样的 base64 会在产物里存两份，体积翻倍。
   const pkgCss = fs.readFileSync(path.join(dir, 'part-style.css'), 'utf8')
   fs.writeFileSync(path.join(dir, 'style.js'),
     '// 包自己的样式，注入 iframe 的 <style>\nmodule.exports = ' + JSON.stringify(pkgCss) + '\n', 'utf8')
 
-  const rawScript = fs.readFileSync(path.join(dir, 'script.js'), 'utf8')
-  // script.js 是 `module.exports = function boot(){...}` 的形式，
-  // iframe 里不需要这层包装，取函数体直接当脚本跑
-  const m = rawScript.match(/^\/\/[\s\S]*?\nmodule\.exports = function boot\(\) \{\n([\s\S]*)\n\}\n$/)
-  let inner = m ? m[1] : rawScript
-  // iframe 里没有 require，把资源对象直接内联成字面量
-  const assetJson = fs.readFileSync(path.join(dir, 'assets.js'), 'utf8')
-    .replace(/^module\.exports = /, '').replace(/;?\s*$/, '')
-  inner = inner.replace(/const A=require\('\.\/assets'\);?/g, 'const A=' + assetJson + ';')
+  // 直接从原始 html 取脚本，不依赖中间产物 script.js（可能已被清理）
+  const srcHtml = fs.readFileSync(path.join(dir, '_src.html'), 'utf8')
+  const scripts = [...srcHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+  let inner = scripts.length ? scripts[scripts.length - 1][1] : ''
+
+  // 去掉 body 里内嵌的其它应用（整份 html 的 base64）
+  for (const tag of ['MAILBOX', 'WALL', 'ALBUM']) {
+    const marker = `const ${tag}_B64="`
+    const at = inner.indexOf(marker)
+    if (at < 0) continue
+    const start = at + marker.length
+    const end = inner.indexOf('"', start)
+    if (end < 0) continue
+    inner = inner.slice(0, at) + `const ${tag}_B64=''` + inner.slice(end + 1)
+  }
+
+  // 资源从 assets.js 取（压缩后的版本），替换掉脚本里的 const A=...
+  if (fs.existsSync(path.join(dir, 'assets.js'))) {
+    const assetJson = fs.readFileSync(path.join(dir, 'assets.js'), 'utf8')
+      .replace(/^module\.exports = /, '').replace(/;?\s*$/, '')
+    const at = inner.indexOf('const A=')
+    if (at >= 0) {
+      let depth = 0, i = at + 'const A='.length, end = -1
+      for (; i < inner.length; i++) {
+        const ch = inner[i]
+        if (ch === '{') depth++
+        else if (ch === '}') { depth--; if (depth === 0) { end = i + 1; break } }
+      }
+      if (end > 0) inner = inner.slice(0, at) + 'const A=' + assetJson + ';' + inner.slice(end)
+    }
+  }
+
   fs.writeFileSync(path.join(dir, 'scriptSource.js'),
-    '// 包自己的脚本源码，注入 iframe 执行（资源已内联，不依赖 require）\nmodule.exports = ' + JSON.stringify(inner) + '\n', 'utf8')
+    '// 包自己的脚本源码，注入 iframe 执行（资源已内联）\nmodule.exports = ' + JSON.stringify(inner) + '\n', 'utf8')
+
+  // script.js 和 assets.js 都只是中间产物，产物里不需要：
+  // 页面运行时只读 scriptSource.js，留着会让同一份 base64 存多份。
+  fs.rmSync(path.join(dir, 'script.js'), { force: true })
+  fs.rmSync(path.join(dir, 'assets.js'), { force: true })
 
   // ---- js ----
   // 这三个页面装的是独立的单文件应用（自带 canvas、动画、localStorage）。

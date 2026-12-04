@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "deployId": "68700282",
+  "appId": "6448004852720787",
+  "versionId": "127500169",
+  "status": "DEPLOYED",
+  "publishUrl": "https://b1sdclst20lx.app.qmuse.pub",
+  "previewUrl": "api/render/preview/6448004852720787/127500169/index.html",
+  "infosecStatus": "PASSED",
+  "mosecStatus": "REJECTED",
+  "domainPublication": {
+    "operationId": "68700283",
+    "stage": "PUBLICATION_VERIFIED",
+    "status": "VERIFIED"
+  },
+  "updatedAt": "2026-12-04T09:14:16.000Z"
+}

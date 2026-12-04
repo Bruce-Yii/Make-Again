@@ -1,0 +1,18 @@
+const puppeteer = require('puppeteer-core')
+const sleep = (ms) => new Promise(r => setTimeout(r, ms))
+;(async () => {
+  const browser = await puppeteer.launch({ executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', headless: 'new', args: ['--no-sandbox'] })
+  const page = await browser.newPage()
+  await page.setViewport({ width: 390, height: 844, isMobile: true })
+  const errs = []
+  page.on('pageerror', e => errs.push(String(e).slice(0,150)))
+  page.on('console', m => { if (m.type()==='error') errs.push('C: '+m.text().slice(0,120)) })
+  await page.goto('https://b1sdclst20lx.app.qmuse.pub', { waitUntil: 'networkidle2', timeout: 90000 })
+  await sleep(20000)
+  console.log('frames: ' + page.frames().map(f => f.url().slice(0,60)).join(' | '))
+  const body = await page.evaluate(() => document.body.innerText.slice(0,300))
+  console.log('\n外层内容: ' + body)
+  console.log('\n错误: ' + (errs.length ? errs.slice(0,5).join(' || ') : '无'))
+  await page.screenshot({ path: 'D:\\12412\\作品库\\Make Again\\截图实测\\线上最终\\debug.png' })
+  await browser.close()
+})()

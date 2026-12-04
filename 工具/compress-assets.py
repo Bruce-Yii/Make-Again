@@ -11,9 +11,9 @@ import io
 from PIL import Image
 
 BASE = r"D:\12412\作品库\Make Again\源码\pages"
-MAX_SIDE = 360        # 最长边。这些是界面装饰和示例图，手机上 360 够用
-QUALITY = 42          # webp 质量
-SKIP_UNDER = 8 * 1024  # 小于 8KB 的不动，压了反而变大
+MAX_SIDE = 300        # 最长边。界面装饰图和示例图，300 在手机上仍然清楚
+QUALITY = 38          # webp 质量
+SKIP_UNDER = 6 * 1024  # 小于 6KB 的不动，压了反而变大
 
 
 def compress_data_uri(uri):

@@ -134,12 +134,15 @@ function buildNativePages() {
     modules['utils/' + file] = read('utils/' + file)
   }
   // 页面目录下的其它模块（信箱/照片墙/时光相册这些从单文件包搬来的页面，
-  // 结构和脚本分在 body.js / script.js / assets.js 里）
+  // 结构和脚本分在 body.js / scriptSource.js / style.js 里）
+  // assets.js 不收：它的内容已经内联进 scriptSource.js，
+  // 再打一遍会让 base64 在产物里存两份，包体直接翻倍。
+  const skip = new Set(['assets.js', 'script.js', '_src.html'])
   for (const route of NATIVE_PAGES) {
     const dir = path.posix.dirname(route)
     if (!fs.existsSync(path.join(root, dir))) continue
     for (const name of fs.readdirSync(path.join(root, dir))) {
-      if (!name.endsWith('.js')) continue
+      if (!name.endsWith('.js') || skip.has(name)) continue
       const key = dir + '/' + name
       if (modules[key]) continue
       modules[key] = read(key)

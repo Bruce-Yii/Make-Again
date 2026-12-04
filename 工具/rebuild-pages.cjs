@@ -163,14 +163,13 @@ module.exports = raw.replace(/%%(b\\d+)%%/g, (m, k) => assets[k] || m)
     'utf8'
   )
 
-  // 6. 写 script.js
+  // 6. 写 script.js：资源直接内联成字面量。
+  //    iframe 里没有 require，而且这样构建时不需要再打包一份 assets.js，
+  //    base64 只会在产物里存一份。
+  const inlined = scriptClean.replace(/const A=require\('\.\/assets'\);?/g, 'const A=' + JSON.stringify(assetObj) + ';')
   fs.writeFileSync(
     path.join(dir, 'script.js'),
-    `// ${job.title}的交互逻辑。挂载后调用，作用域独立。
-module.exports = function boot() {
-${scriptClean}
-}
-`,
+    `// ${job.title}的交互逻辑（资源已内联）\nmodule.exports = function boot() {\n${inlined}\n}\n`,
     'utf8'
   )
 
