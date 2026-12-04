@@ -121,7 +121,7 @@ page { height: 100%; overflow: hidden; }
 .ob-think-line { animation: ob-in .6s cubic-bezier(.2,.8,.2,1) both; }
 .ob-paper-note { display: block; margin-top: 32rpx; font-size: 24rpx; line-height: 1.7; color: #8C7DAA; }
 
-@keyframes ob-line { from { opacity: 0; transform: translateY(16rpx); filter: blur(4rpx); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes ob-line { from { opacity: 0; transform: translateY(16rpx); } to { opacity: 1; transform: none; } }
 @keyframes ob-rise { from { opacity: 0; transform: translateY(80rpx) scale(.7); } to { opacity: 1; transform: none; } }
 @keyframes ob-breathe { 0% { transform: scale(.72); } 40% { transform: scale(1.12); } 100% { transform: scale(.72); } }
 @keyframes ob-in { from { opacity: 0; transform: translateY(30rpx); } to { opacity: 1; transform: none; } }
@@ -141,3 +141,13 @@ page { height: 100%; overflow: hidden; }
 
 .ob-choice-img { width: 104rpx; height: 104rpx; flex-shrink: 0; margin: -8rpx 0; filter: drop-shadow(0 10rpx 14rpx rgba(110,90,150,.16)); transition: transform .35s cubic-bezier(.3,1.4,.5,1); }
 .is-on .ob-choice-img { transform: scale(1.1) rotate(-4deg); }
+
+/* 滑动取消：手往上移够远才变红，轻微移动不触发 */
+.ob .ob-mic.is-cancel {
+  background: rgba(200, 90, 110, .16);
+  color: #C2536B;
+}
+.ob .ob-mic.is-cancel::before {
+  border-color: rgba(194, 83, 107, .55);
+  animation: none;
+}

@@ -155,7 +155,7 @@
       </block>
       <view class="ob-stage">
         <ma-light size="{{260}}" state="{{thinking ? 'thinking' : recording ? 'listening' : 'idle'}}"/>
-        <text class="ob-muted">{{thinking ? '' : recording ? seconds + '″ · 松开发送' : preparing ? '正在准备麦克风…' : mode === 'voice' ? '按住说话' : ''}}</text>
+        <text class="ob-muted">{{thinking ? '' : canceling ? '松手取消，继续录就挪回来' : recording ? seconds + '″ · 松开发送' : preparing ? '正在准备麦克风…' : mode === 'voice' ? '按住说话' : ''}}</text>
       </view>
       <view wx:if="{{mode === 'text'}}" class="ob-composer">
         <textarea class="ob-textarea" value="{{draft}}" placeholder="想到什么写什么" placeholder-class="ob-ph" auto-height maxlength="2000" show-confirm-bar="{{false}}" cursor-spacing="24" bindinput="onDraft" disabled="{{busy}}"/>
@@ -163,7 +163,7 @@
       </view>
       <view class="ob-controls">
         <text class="ob-side" bindtap="toggleMode">{{mode === 'voice' ? '打字回答' : '说话回答'}}</text>
-        <button wx:if="{{mode === 'voice'}}" class="ob-mic {{recording ? 'is-on' : ''}}" bindtouchstart="press" bindtouchend="release" bindtouchcancel="cancelPress" disabled="{{busy}}" aria-label="按住说话"><t-icon name="microphone" size="52rpx"/></button>
+        <button wx:if="{{mode === 'voice'}}" class="ob-mic {{recording ? 'is-on' : ''}} {{canceling ? 'is-cancel' : ''}}" bindtouchstart="press" catchtouchmove="move" bindtouchend="release" bindtouchcancel="cancelPress" disabled="{{busy}}" aria-label="按住说话"><t-icon name="microphone" size="52rpx"/></button>
         <view wx:else class="ob-mic-space"></view>
         <view class="ob-side"></view>
       </view>
@@ -202,4 +202,5 @@
     </view>
   </block>
 </view>
+
 

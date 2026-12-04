@@ -35,13 +35,13 @@ Page({
     mode: isH5() ? 'text' : 'voice',
     avatarHint: isH5() ? '从相册选一张' : '用微信头像，或从相册选',
     nickname: '', avatar: '', lossType: '', subject: '', subjectDraft: '', losses: LOSS, comfort: [],
-    question: null, suggestions: [], draft: '', recording: false, preparing: false, seconds: 0,
+    question: null, suggestions: [], draft: '', recording: false, preparing: false, seconds: 0, canceling: false,
     total: 7, report: null, waitingReport: false, breathText: '', breathCount: 0, breathDone: false, resumeStep: '', returning: false, archiveCount: 0, subjectFocus: false
   },
   onLoad() {
     this._queue = Promise.resolve()
     this._rec = holdRecorder({
-      onState: s => this.setData({ recording: !!s.recording, preparing: !!s.preparing, seconds: s.seconds || 0 }),
+      onState: s => this.setData({ recording: !!s.recording, preparing: !!s.preparing, seconds: s.seconds || 0, canceling: !!s.canceling }),
       onDone: audio => this.answer({ audio }),
       onError: message => wx.showToast({ title: message, icon: 'none' })
     })
@@ -202,7 +202,8 @@ Page({
   onDraft(event) { this.setData({ draft: event.detail.value }) },
   // 点推荐的话，直接替你说出去
   useSuggestion(event) { this.answer({ text: event.currentTarget.dataset.text }) },
-  press() { if (!this.data.busy) this._rec.press() },
+  press(event) { if (!this.data.busy) this._rec.press(event) },
+  move(event) { this._rec.move(event) },
   release() { this._rec.release() },
   cancelPress() { this._rec.cancel() },
   sendText() { const text = this.data.draft.trim(); if (text) this.answer({ text }) },
@@ -240,4 +241,6 @@ Page({
   enterChat() { wx.reLaunch({ url: '/pages/chat/chat' }) },
   readPrivacy() { wx.navigateTo({ url: '/pages/privacy/privacy' }) }
 })
+
+
 

@@ -6,11 +6,22 @@
 //
 // 浏览器里两者都落在同一套 WebAudio 录音上：getUserMedia 采 PCM → 降采样 16k →
 // 手写 WAV 头（后端只认 WAV/MP3，MediaRecorder 在安卓上出的是 webm/opus）。
+//
+// 三个体验问题的处理：
+//   1. 长按后要等一两秒才开始 → 预热：页面空闲时先把麦克风流拿到并挂起，
+//      按下瞬间直接开录，不再等 getUserMedia 的冷启动。
+//   2. 手指滑出圆圈就断 → 不再「出圈即取消」。滑动只用来标记「松手时丢弃」，
+//      录音本身继续，松手才决定发不发。阈值按屏幕宽度算，不按按钮半径。
+//   3. 轻微移动就失效 → 移动小于阈值完全忽略，不触发任何状态变化。
 const config = require('./config')
 const isH5 = typeof config.isH5 === 'function' ? config.isH5 : () => false
 
 const TARGET_RATE = 16000
 const MAX_SECONDS = 60
+// 手指上移超过这个比例（相对屏幕高度）才算「想取消」
+const CANCEL_RATIO = 0.12
+// 小于这个位移（px）当作手抖，完全忽略
+const JITTER_PX = 8
 
 function mergeChunks(list) {
   let total = 0
@@ -64,17 +75,47 @@ function encodeWav(samples, rate) {
   return new Blob([view], { type: 'audio/wav' })
 }
 
+// 预热：把麦克风流提前拿到并挂在后台。
+// 只在用户已经点过页面（有手势）之后调用，否则浏览器会拦。
+const warm = { stream: null, ctx: null, promise: null }
+
+function prewarm() {
+  if (!isH5() || typeof navigator === 'undefined' || !navigator.mediaDevices) return Promise.resolve(null)
+  if (warm.stream && warm.stream.getTracks().every(track => track.readyState === 'live')) return Promise.resolve(warm.stream)
+  if (warm.promise) return warm.promise
+  warm.promise = navigator.mediaDevices
+    .getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+    .then(stream => {
+      warm.stream = stream
+      const Ctx = window.AudioContext || window.webkitAudioContext
+      if (Ctx) { warm.ctx = new Ctx(); if (warm.ctx.state === 'suspended') warm.ctx.resume().catch(() => {}) }
+      return stream
+    })
+    .catch(() => null)
+    .finally(() => { warm.promise = null })
+  return warm.promise
+}
+
 // 一次录音的采集句柄，供 holdRecorder 和 recorderManager 共用
 function createCapture() {
   let stream = null, ctx = null, source = null, node = null
-  let chunks = [], recording = false, startedAt = 0
+  let chunks = [], recording = false, startedAt = 0, reused = false
 
   async function begin() {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-    })
+    // 优先用预热好的流，省掉 getUserMedia 的冷启动
+    const ready = warm.stream && warm.stream.getTracks().every(track => track.readyState === 'live')
+    if (ready) {
+      stream = warm.stream
+      reused = true
+    } else {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      })
+      reused = false
+    }
     const Ctx = window.AudioContext || window.webkitAudioContext
-    ctx = new Ctx()
+    ctx = warm.ctx && warm.ctx.state !== 'closed' ? warm.ctx : new Ctx()
+    if (!warm.ctx) warm.ctx = ctx
     if (ctx.state === 'suspended') await ctx.resume()
     source = ctx.createMediaStreamSource(stream)
     node = ctx.createScriptProcessor(4096, 1, 1)
@@ -92,8 +133,8 @@ function createCapture() {
   function cleanup() {
     try { if (node) { node.onaudioprocess = null; node.disconnect() } } catch (_) {}
     try { if (source) source.disconnect() } catch (_) {}
-    try { if (stream) stream.getTracks().forEach(track => track.stop()) } catch (_) {}
-    try { if (ctx && ctx.state !== 'closed') ctx.close() } catch (_) {}
+    // 预热流留着复用，别把麦克风关掉，否则下次又要冷启动
+    if (stream && !reused) { try { stream.getTracks().forEach(track => track.stop()) } catch (_) {} }
     node = null; source = null; ctx = null; stream = null
   }
 
@@ -122,6 +163,7 @@ function webHoldRecorder(handlers) {
   const h = handlers || {}
   const capture = createCapture()
   let holding = false, recording = false, timer = null, seconds = 0
+  let startX = 0, startY = 0, cancelIntent = false
   const state = s => h.onState && h.onState(s)
 
   function stop() {
@@ -130,25 +172,34 @@ function webHoldRecorder(handlers) {
     clearInterval(timer)
     timer = null
     const result = capture.finish()
+    const dropped = cancelIntent
     holding = false
-    state({ recording: false, seconds: 0 })
+    cancelIntent = false
+    state({ recording: false, seconds: 0, canceling: false })
+    if (dropped) return
     if (!result) { h.onError && h.onError('这段录音没能保存，可以再说一次'); return }
     if (result.durationMs < 1000) { h.onError && h.onError('说话时间太短，请至少说 1 秒'); return }
     h.onDone && h.onDone({ filePath: result.filePath, duration: Math.min(MAX_SECONDS, Math.max(1, Math.round(result.durationMs / 1000))) })
   }
 
   return {
-    press() {
+    prewarm,
+    press(event) {
       if (holding || recording) return
       holding = true
-      state({ preparing: true })
+      cancelIntent = false
+      // 兼容 TouchEvent 和 PointerEvent
+      const touch = (event && event.touches && event.touches[0]) || (event && typeof event.clientY === 'number' ? event : null)
+      startX = touch ? touch.clientX : 0
+      startY = touch ? touch.clientY : 0
+      state({ preparing: true, canceling: false })
       capture.begin().then(() => {
         // 手指在拿到麦克风之前就松开了：不录了
         if (!holding) { capture.abort(); state({ recording: false, seconds: 0 }); return }
         recording = true
         seconds = 0
-        state({ recording: true, seconds: 0 })
-        timer = setInterval(() => { seconds = Math.min(MAX_SECONDS, seconds + 1); state({ recording: true, seconds }) }, 1000)
+        state({ recording: true, seconds: 0, canceling: false })
+        timer = setInterval(() => { seconds = Math.min(MAX_SECONDS, seconds + 1); state({ recording: true, seconds, canceling: cancelIntent }) }, 1000)
         state({ preparing: false })
       }).catch(error => {
         holding = false
@@ -157,9 +208,29 @@ function webHoldRecorder(handlers) {
         h.onError && h.onError(denied ? '没有拿到麦克风权限，可以在浏览器设置里允许后再试，也可以直接打字' : '这个浏览器暂时录不了音，可以打字告诉我')
       })
     },
-    release() { holding = false; if (recording) { stop() } else { capture.abort(); state({ preparing: false }) } },
-    cancel() { holding = false; recording = false; clearInterval(timer); capture.abort(); state({ recording: false, seconds: 0 }) },
-    destroy() { holding = false; recording = false; clearInterval(timer); capture.abort() }
+    // 手指移动：只更新「松手要不要丢弃」，录音继续，绝不中断
+    move(event) {
+      if (!holding) return
+      // 兼容两种事件：TouchEvent 带 touches，PointerEvent 直接用 clientX/Y
+      const touch = (event && event.touches && event.touches[0]) || (event && typeof event.clientY === 'number' ? event : null)
+      if (!touch) return
+      const dx = Math.abs(touch.clientX - startX)
+      const dy = touch.clientY - startY
+      // 手抖范围内忽略——但已经在取消态时要允许恢复，所以只在「本来就没取消」时才提前返回
+      if (!cancelIntent && dx < JITTER_PX && Math.abs(dy) < JITTER_PX) return
+      const threshold = (window.innerHeight || 800) * CANCEL_RATIO
+      const next = dy < -threshold
+      if (next !== cancelIntent) {
+        cancelIntent = next
+        state({ recording, seconds, canceling: cancelIntent })
+      }
+    },
+    release() {
+      holding = false
+      if (recording) { stop() } else { capture.abort(); state({ preparing: false }) }
+    },
+    cancel() { holding = false; recording = false; cancelIntent = false; clearInterval(timer); capture.abort(); state({ recording: false, seconds: 0, canceling: false }) },
+    destroy() { holding = false; recording = false; cancelIntent = false; clearInterval(timer); capture.abort() }
   }
 }
 
@@ -182,13 +253,13 @@ function webRecorderManager() {
   }
 
   return {
+    prewarm,
     start(options) {
       if (recording) return
       capture.begin().then(() => {
         recording = true
         emit('Start')
         const limit = Math.min(MAX_SECONDS, Math.max(1, Math.round(((options && options.duration) || MAX_SECONDS * 1000) / 1000)))
-        timer = setInterval(() => {}, 1000)
         timer = setTimeout(() => { if (recording) stop() }, limit * 1000)
       }).catch(error => {
         const denied = error && (error.name === 'NotAllowedError' || error.name === 'SecurityError')
@@ -212,7 +283,10 @@ function webRecorderManager() {
 // H5 里把小程序录音管理器换成真实现（聊天页直接用它）
 if (isH5() && typeof wx !== 'undefined' && typeof wx.getRecorderManager === 'function') {
   let shared = null
-  wx.getRecorderManager = () => { if (!shared) shared = webRecorderManager(); return shared }
+  wx.getRecorderManager = () => {
+    if (!shared) shared = webRecorderManager()
+    return shared
+  }
 }
 
 function holdRecorder(handlers) {
@@ -245,6 +319,7 @@ function nativeHoldRecorder(handlers) {
   function onError() { clearInterval(timer); recording = false; holding = false; state({ recording: false, seconds: 0 }); h.onError && h.onError('录音没有成功，请检查麦克风权限后再试') }
   function onInterrupt() { discard = true; holding = false; if (manager) manager.stop() }
   return {
+    prewarm() {},
     press() {
       if (holding || recording) return
       if (!wx.getRecorderManager) { h.onError && h.onError('当前环境不支持录音，可以打字回答'); return }
@@ -264,6 +339,7 @@ function nativeHoldRecorder(handlers) {
         }
       })
     },
+    move() {},
     release() { holding = false; request++; if (manager && recording) manager.stop(); else state({ preparing: false }) },
     cancel() { discard = true; this.release() },
     destroy() {
@@ -273,4 +349,4 @@ function nativeHoldRecorder(handlers) {
   }
 }
 
-module.exports = { holdRecorder }
+module.exports = { holdRecorder, prewarm }

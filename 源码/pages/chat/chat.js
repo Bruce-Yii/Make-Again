@@ -312,6 +312,10 @@ Page({
     this._holding = true; this._discardRecording = false
     const request = this._recordRequest = (this._recordRequest || 0) + 1
     this._touchY = event.touches && event.touches[0] ? event.touches[0].clientY : 0
+    this._touchX = event.touches && event.touches[0] ? event.touches[0].clientX : 0
+    if (!this._windowHeight) {
+      try { this._windowHeight = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowHeight } catch (_) { this._windowHeight = 800 }
+    }
     this.setData({ authorizing: true, cancelRecording: false })
     wx.authorize({
       scope: 'scope.record',
@@ -331,7 +335,15 @@ Page({
   },
   moveRecording(event) {
     if (!this._holding || !event.touches || !event.touches[0]) return
-    this.setData({ cancelRecording: this._touchY - event.touches[0].clientY > 60 })
+    // 手抖范围内完全忽略，避免轻微移动就跳到取消态
+    const touch = event.touches[0]
+    const dx = Math.abs(touch.clientX - (this._touchX || 0))
+    const dy = this._touchY - touch.clientY
+    if (dx < 8 && Math.abs(dy) < 8) return
+    // 阈值按屏幕高度算，不按按钮半径——滑出按钮不算取消
+    const threshold = Math.max(80, (this._windowHeight || 800) * 0.12)
+    const next = dy > threshold
+    if (next !== this.data.cancelRecording) this.setData({ cancelRecording: next })
   },
   finishRecording() {
     this._holding = false
