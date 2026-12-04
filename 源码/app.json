@@ -3,11 +3,15 @@
     "pages/login/login",
     "pages/onboarding/onboarding",
     "pages/chat/chat",
+    "pages/collection/collection",
     "pages/letter/letter",
     "pages/profile/edit",
     "pages/privacy/privacy",
     "pages/farewell/farewell",
-    "pages/archive/archive"
+    "pages/archive/archive",
+    "pages/mailbox/mailbox",
+    "pages/wall/wall",
+    "pages/album/album"
   ],
   "window": {
     "navigationStyle": "custom",

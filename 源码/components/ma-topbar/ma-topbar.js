@@ -27,6 +27,7 @@ Component({
   methods: {
     onPlus() { this.triggerEvent('plus') },
     onMe() { this.triggerEvent('me') },
+    onCollect() { this.triggerEvent('collect') },
     onAction() { this.triggerEvent('action') },
     onSwitch(event) { const key = event.currentTarget.dataset.key; if (key !== this.data.active) { try { wx.vibrateShort({ type: 'light' }) } catch (_) {} this.triggerEvent('switch', { key }) } },
     onBack() {

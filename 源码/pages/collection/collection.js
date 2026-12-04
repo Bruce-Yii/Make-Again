@@ -30,7 +30,18 @@ Page({
     if (typeof wx[method] === 'function') wx[method]({ animation: false })
   },
   selectTab(event) { this.setData({ active: event.detail.value || event.currentTarget.dataset.key }); this.syncGuideTabBar(); this.refresh() },
-  openBoard(event) { this.setData({ active: event.currentTarget.dataset.key }); this.syncGuideTabBar(); this.refresh() },
+  // 洞洞板上的四件挂件：三件进项目里的真页面，物品仍是列表。
+  openBoard(event) {
+    const key = event.currentTarget.dataset.key
+    const route = { letters: '/pages/mailbox/mailbox', photos: '/pages/wall/wall', memories: '/pages/album/album' }[key]
+    if (route) {
+      wx.navigateTo({ url: route, fail: () => showError(new Error('暂时打不开，请稍后再试。')) })
+      return
+    }
+    this.setData({ active: key })
+    this.syncGuideTabBar()
+    this.refresh()
+  },
   backToBoard() { this.setData({ active: 'board', error: '' }); this.syncGuideTabBar() },
   async refresh() {
     const content = {

@@ -1,0 +1,50 @@
+// 信箱：收藏页「信封」挂件的落地页
+//
+// 内容来自原来的单文件应用，用 iframe 承载：
+// 它有独立的 document、独立的 window，不会和项目的渲染运行时互相干扰。
+const body = require('./body')
+const style = require('./style')
+const scriptSource = require('./scriptSource')
+
+Page({
+  data: {},
+
+  onReady() { this.mount() },
+
+  back() {
+    wx.navigateBack({ fail: () => wx.reLaunch({ url: '/pages/chat/chat' }) })
+  },
+
+  mount() {
+    if (typeof document === 'undefined') return
+    const host = document.querySelector('[data-pkg="mailbox"]')
+    if (!host) return
+
+    const frame = document.createElement('iframe')
+    frame.setAttribute('title', '信箱')
+    frame.style.cssText = 'width:100%;height:100%;border:0;display:block;background:#D9D2DF'
+
+    // 一次性写完整文档（含脚本），避免「先写结构再 append 脚本」跑两遍
+    const html = [
+      '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">',
+      '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">',
+      '<style>', style, '</style></head><body>',
+      body,
+      '<script>', scriptSource, '<\/script>',
+      '</body></html>'
+    ].join('')
+
+    host.innerHTML = ''
+    host.appendChild(frame)
+    const doc = frame.contentWindow.document
+    doc.open()
+    doc.write(html)
+    doc.close()
+    this._frame = frame
+  },
+
+  onUnload() {
+    // iframe 里的动画循环会随文档销毁自动停，这里只需断开引用
+    this._frame = null
+  }
+})

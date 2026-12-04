@@ -228,6 +228,11 @@
     redirectTo: options => navigate('redirectTo', options),
     reLaunch: options => navigate('reLaunch', options),
     navigateBack: options => navigate('navigateBack', options),
+    // 小程序里 switchTab 只能跳 tabBar 页。这个项目的 app.json 没配 tabBar，
+    // 页面都是普通页，所以这里按 reLaunch 处理：清栈后打开目标页，
+    // 语义上最接近「切到另一个主页面」。
+    switchTab: options => navigate('reLaunch', options),
+    showTabBar() {}, hideTabBar() {},
     hideKeyboard() { document.activeElement?.blur() },
     vibrateShort() {}, vibrateLong() {},
     setNavigationBarTitle(options) { document.title = options.title + ' · Make Again' },

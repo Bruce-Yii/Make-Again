@@ -1,4 +1,4 @@
-// 信箱的交互逻辑，挂载后调用
+// 信箱的交互逻辑。挂载后调用，作用域独立。
 module.exports = function boot() {
 
 'use strict';

@@ -133,6 +133,18 @@ function buildNativePages() {
   for (const file of fs.readdirSync(path.join(root, 'utils')).filter(name => name.endsWith('.js'))) {
     modules['utils/' + file] = read('utils/' + file)
   }
+  // 页面目录下的其它模块（信箱/照片墙/时光相册这些从单文件包搬来的页面，
+  // 结构和脚本分在 body.js / script.js / assets.js 里）
+  for (const route of NATIVE_PAGES) {
+    const dir = path.posix.dirname(route)
+    if (!fs.existsSync(path.join(root, dir))) continue
+    for (const name of fs.readdirSync(path.join(root, dir))) {
+      if (!name.endsWith('.js')) continue
+      const key = dir + '/' + name
+      if (modules[key]) continue
+      modules[key] = read(key)
+    }
+  }
   const script = [
     read('node_modules/morphdom/dist/morphdom-umd.min.js'),
     'window.__maNativeSources = ' + serialize(modules) + ';',
