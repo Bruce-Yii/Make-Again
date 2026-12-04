@@ -17,7 +17,8 @@ import { createHash } from 'node:crypto'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const source = resolve(here, '../源码/Make-Again-H5.html')
-const targetDir = resolve(here, 'public')
+// 平台的静态资源约定是 public/assets/...，页面用 /assets/... 引用
+const targetDir = resolve(here, 'public', 'assets')
 const target = resolve(targetDir, 'make-again.html')
 
 if (!existsSync(source)) {

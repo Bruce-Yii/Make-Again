@@ -36,7 +36,7 @@ function MakeAgain() {
 
   useEffect(() => {
     let alive = true;
-    fetch("/make-again.html")
+    fetch("/assets/make-again.html")
       .then((res) => (res.ok ? res.text() : Promise.reject(new Error(String(res.status)))))
       .then((text) => {
         if (!alive) return;
