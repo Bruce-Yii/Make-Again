@@ -103,3 +103,14 @@ def process(name):
 
 for n in ("mailbox", "wall", "album"):
     process(n)
+
+# 压缩完再生成 body.js：body 里的图片字面量要用压缩后的版本。
+# 顺序反了的话 body.js 会内联未压缩的大图，产物体积翻倍。
+import subprocess
+import sys
+node = subprocess.run(["node", r"D:\12412\作品库\Make Again\工具\rebuild-bodies.cjs"],
+                      capture_output=True, text=True)
+if node.returncode == 0:
+    print(node.stdout.strip())
+else:
+    print("生成 body 失败:", node.stderr.strip()[:300])

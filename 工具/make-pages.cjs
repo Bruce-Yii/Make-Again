@@ -74,19 +74,17 @@ for (const job of JOBS) {
   }
 
   // 资源从 assets.js 取（压缩后的版本），替换掉脚本里的 const A=...
-  if (fs.existsSync(path.join(dir, 'assets.js'))) {
-    const assetJson = fs.readFileSync(path.join(dir, 'assets.js'), 'utf8')
-      .replace(/^module\.exports = /, '').replace(/;?\s*$/, '')
-    const at = inner.indexOf('const A=')
-    if (at >= 0) {
-      let depth = 0, i = at + 'const A='.length, end = -1
-      for (; i < inner.length; i++) {
-        const ch = inner[i]
-        if (ch === '{') depth++
-        else if (ch === '}') { depth--; if (depth === 0) { end = i + 1; break } }
-      }
-      if (end > 0) inner = inner.slice(0, at) + 'const A=' + assetJson + ';' + inner.slice(end)
+  // 但资源已经写在 body 末尾的 window.__MA_ASSETS__ 里了，
+  // 这里不再重复内联，让脚本直接引用它，避免同一份 base64 存两份。
+  const at = inner.indexOf('const A=')
+  if (at >= 0) {
+    let depth = 0, i = at + 'const A='.length, end = -1
+    for (; i < inner.length; i++) {
+      const ch = inner[i]
+      if (ch === '{') depth++
+      else if (ch === '}') { depth--; if (depth === 0) { end = i + 1; break } }
     }
+    if (end > 0) inner = inner.slice(0, at) + 'const A=window.__MA_ASSETS__||{};' + inner.slice(end)
   }
 
   fs.writeFileSync(path.join(dir, 'scriptSource.js'),
@@ -130,7 +128,9 @@ Page({
     frame.setAttribute('title', '${job.title}')
     frame.style.cssText = 'width:100%;height:100%;border:0;display:block;background:#D9D2DF'
 
-    // 一次性写完整文档（含脚本），避免「先写结构再 append 脚本」跑两遍
+    // body 里的图是 %%b0%% 这类占位，资源和脚本共用同一份 assets，
+    // 由 scriptSource 在最前面声明。这里把 body 拼在脚本之后执行，
+    // 占位替换交给包自己的脚本（它启动时会把 %%bN%% 换成真实图）。
     const html = [
       '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">',
       '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">',

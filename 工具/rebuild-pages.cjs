@@ -150,15 +150,20 @@ for (const job of JOBS) {
   )
 
   // 5. 写 body.js：数组 join，避免 JSON.stringify 的转义膨胀
+  //    资源在生成时就替换成字面量，不 require('./assets') ——
+  //    assets.js 是中间产物，产物里不存在，留着 require 会在运行时炸。
   const lines = bodyClean.split('\n').map(l => JSON.stringify(l))
   fs.writeFileSync(
     path.join(dir, 'body.js'),
-    `// ${job.title}的结构。data URI 在 assets.js 里，运行时替换 %%b0%% 这类占位。
-const assets = require('./assets')
+    `// ${job.title}的结构。图片已内联，不依赖外部模块。
+const assets = ${JSON.stringify(assetObj)}
 const raw = [
 ${lines.join(',\n')}
 ].join('\\n')
-module.exports = raw.replace(/%%(b\\d+)%%/g, (m, k) => assets[k] || m)
+module.exports = raw.replace(/%%(b\\d+)%%/g, (m, k) => {
+  const v = assets[k]
+  return (v && typeof v === 'object' ? v.s : v) || m
+})
 `,
     'utf8'
   )

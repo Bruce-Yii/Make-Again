@@ -24,7 +24,9 @@ Page({
     frame.setAttribute('title', '时光相册')
     frame.style.cssText = 'width:100%;height:100%;border:0;display:block;background:#D9D2DF'
 
-    // 一次性写完整文档（含脚本），避免「先写结构再 append 脚本」跑两遍
+    // body 里的图是 %%b0%% 这类占位，资源和脚本共用同一份 assets，
+    // 由 scriptSource 在最前面声明。这里把 body 拼在脚本之后执行，
+    // 占位替换交给包自己的脚本（它启动时会把 %%bN%% 换成真实图）。
     const html = [
       '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">',
       '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">',
