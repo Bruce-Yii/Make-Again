@@ -1,47 +1,53 @@
-# 依赖与构建产物
+# ===== 依赖 =====
 node_modules/
+.pnpm-store/
+
+# ===== 构建产物 =====
 dist/
 build/
-.local/
+.vite/
+.turbo/
+.muse-tmp/
+
+# ===== 中间产物（可从源码重新生成）=====
+# 三个包拆解时的原始单文件，体积大且不参与构建
+源码/pages/*/_src.html
+# 拆解过程的中间文件（已内联进 scriptSource.js / body.js）
+源码/pages/*/part-style.css
+源码/pages/*/part-script.js
+源码/pages/*/part-body.html
+# 同步副本：由 sync.mjs 从 源码/Make-Again-H5.html 生成
+# 注意：这个文件必须提交，qmuse import 靠它的内容算 sourceHash
+# h5-qmuse/src/assets/make-again.html
+
+# ===== 本地验证产物 =====
+_inspect/
+本地原型/
+本地试装/
+截图实测/
+两个原型/
+工具/h5-walk/node_modules/
+工具/h5-walk/*.log
+
+# ===== Python =====
 __pycache__/
 *.pyc
+.pytest_cache/
 .venv/
 venv/
-
-# 本地数据库与上传
 *.sqlite3
 *.sqlite3-journal
 源码/backend/.local/
 
-# 环境与密钥
+# ===== 环境与密钥 =====
 .env
 .env.*
 !.env.example
 .npmrc
+*.pem
+*.key
 
-# 临时与日志
-*.log
-lark-im-resources/
-lark-im-resources
-tmp/
-.cache/
-
-# 工具目录下的探针依赖
-工具/h5-walk/node_modules/
-工具/h5-walk/package-lock.json
-
-# 大体积素材：截图实测里只有精选图入库，其余保留本地
-截图实测/h5/
-截图实测/farewell/
-截图实测/qmuse/
-
-# 原始 zip 源码包（另有大仓库留存）
-makeagain-源码-*.zip
-
-# 系统
-Thumbs.db
+# ===== 系统 =====
 .DS_Store
-
-# QMuse 平台日志（每次 import 都产生，无源码价值）
-h5-qmuse/.qmuse/logs/
-
+Thumbs.db
+*.log

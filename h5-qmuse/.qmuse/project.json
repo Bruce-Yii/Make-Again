@@ -13,9 +13,9 @@
       "apiBaseUrl": "https://api.qmuse.cn",
       "appId": "6448004852720787",
       "spaceId": "S178161454923",
-      "lastVersionId": "128400018",
-      "lastSourceHash": "24b267996ae1ccbfe6fa22239c96f266cf81cf13b31a5d873a85618df7479121",
-      "updatedAt": "2026-12-04T20:30:27.051Z"
+      "lastVersionId": "128400020",
+      "lastSourceHash": "038f151ccab0dbbd0ad700708a7de6c2b563e56f689447b0785600dc38cb0d22",
+      "updatedAt": "2026-12-04T20:38:29.136Z"
     }
   }
 }

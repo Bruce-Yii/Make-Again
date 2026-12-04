@@ -1,102 +1,180 @@
 # Make Again
 
-陪伴人走过离别的 AI 伙伴。失恋、宠物离世、亲人离世——先接住情绪，再陪他把这段关系安放好，最后带着回忆继续生活。
+陪伴经历离别的人，慢慢说话、收好回忆、在准备好的时候好好告别。
 
-> 「我们不帮助你忘记谁，而是陪你慢慢学会，在失去之后继续生活。」
+参赛作品：支付宝「智能体涌现奖」第一轮 · 赛道「生活好帮手」
 
-参赛作品：支付宝「智能体涌现奖」第一期 · 生活好帮手赛道
+---
 
-## 线上地址
+## 线上
 
-https://b1sdclst20lx.app.qmuse.pub
+**https://b1sdclst20lx.app.qmuse.pub**
 
-无需密码。接的是和小程序同一套后端，回复由真模型生成。
+手机/电脑浏览器直接打开，不需要密码。接的是真模型，不是演示壳。
 
-## 仓库结构
+---
+
+## 这个仓库有什么
 
 | 目录 | 内容 |
 |---|---|
-| `源码/` | 小程序原生前端 + 后端（FastAPI）+ 构建脚本 |
-| `h5-qmuse/` | QMuse 托管用的 React 壳工程，承载单文件 H5 |
-| `提交材料/` | 16:9 封面、6 张截图、配文 |
-| `提交包/` | ZIP 兜底提交物 |
-| `调研/` | 比赛规则、群聊上下文、项目说明 |
-| `开发记录/` | 问题修复记录 |
-| `截图实测/` | 各阶段验证截图 |
+| `源码/` | 主项目：小程序页面 + H5 构建 + **完整后端** |
+| `源码/backend/` | Python FastAPI 后端（agent / memory / gateway / emotion / api） |
+| `h5-qmuse/` | QMuse 发布壳（React + Vite），把 H5 装进 iframe |
+| `提交材料/` | 封面、6 张截图、作品介绍终稿 |
+| `调研/` | 竞品分析、比赛细则、产品介绍 |
+| `开发记录/` | 修了什么、为什么 |
+
+---
 
 ## 快速开始
+
+### 前端
 
 ```bash
 cd 源码
 npm install
-npm run build:h5        # 产出单文件 H5（约 790KB，零外链）
-npm run serve:h5        # http://127.0.0.1:5173
+npm run check        # 结构检查
+npm test             # 38 个测试
+npm run build:h5     # 生成 Make-Again-H5.html（单文件，6.2MB）
 ```
 
-指向本地后端：
+产物是**一个 HTML 文件**，样式、脚本、图片全部内联。双击就能打开（但走不了后端，需要下面的后端）。
 
-```
-http://127.0.0.1:5173/?api=http://127.0.0.1:8000/api
-```
+### 后端
 
-后端（mock 模式，无需任何密钥）：
+后端是完整的，可以自己部署。
 
 ```bash
 cd 源码/backend
 pip install -r requirements.txt
-export DATABASE_URL=sqlite:///$(pwd)/.local/b07.sqlite3
-export MOCK_LLM=true MOCK_WECHAT=true MOCK_SPEECH=true MOCK_VISION=true MOCK_STORAGE=true
-export ENVIRONMENT=test MEDIA_SIGNING_KEY=local-dev-key-0123456789abcdef
-python admin_cli.py migrate
-uvicorn main:app --host 127.0.0.1 --port 8000
+cp .env.example .env.production     # 填上你的配置
+python preflight.py                 # 校验配置
+uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
-## 部署到 QMuse
+**用 Docker（推荐）**：
+
+```bash
+cd 源码/backend/deploy
+docker compose up -d api            # 只起 API
+docker compose up -d                # API + 后台 worker
+```
+
+`docker-compose.yml` 里已经写好：
+- SQLite 数据落在 `makeagain-data` 卷，和上传文件同一个卷
+- `api` 限内存 400m，`worker` 限 300m
+- 健康检查打 `/api/health`
+- 启动前自动跑 `preflight.py` 校验配置
+
+**要配什么**：见 `源码/backend/.env.example`。主要是数据库、模型 API key、对象存储。
+
+### 发布到 QMuse
 
 ```bash
 cd h5-qmuse
-npm run build           # 同步单文件 H5 并构建
-qmuse import .          # 首次创建，之后更新同一个应用
-qmuse deploy --version <版本号> --app-id 6448004852720787
+node sync.mjs        # 把 源码/Make-Again-H5.html 同步到 src/assets/
+npm run build
+qmuse import .       # 导入（必须先 git commit，它按 HEAD 的 hash 判断有没有变化）
+qmuse deploy --version <versionId> --app-id 6448004852720787
 ```
 
-## 产品链路
+`versionId` 在 `.qmuse/project.json` 的 `targets.prod.lastVersionId`。
+
+---
+
+## 产品是什么
+
+三类离别：**失恋、宠物离世、亲人离世**。也可能只是友情结束。
+
+流程：
 
 ```
-主创的第一封信
-→ 建档：称呼 / 想念谁 / TA 的名字 / 三个约定 / 呼吸三次
-→ 7 轮陪伴访谈（进度 4% → 100%）
-→ 系统整理出一封信
-→ 日常聊天（真模型，记得你说过的事）
-→ 告别仪式：回顾 → 安放方式 → 寄信 → 归档
-→ 档案库（免费保存 30 天）
+登录 → 开场白 → 主创的信 → 建档（称呼 / 想念谁 / TA 的名字 / 三个约定 / 呼吸）
+→ 访谈（7 题，随时可以「以后慢慢聊」）→ 报告信 → 陪伴聊天
+→ 收藏（信箱 / 照片墙 / 时光相册）→ 告别仪式 → 档案库
 ```
 
-## 技术要点
+**不做的事**：不让 AI 扮演逝者。告别信里明确标注「这是系统按你的回忆整理的，不是 TA 写的」。
 
-- **前端**：微信原生小程序（WXML/WXSS/JS）+ TDesign，通过自研 runtime 在浏览器里运行
-- **H5 构建**：`scripts/build-h5.cjs` 把样式、脚本、图片全部内联成单个 HTML
-- **通信层**：`scripts/h5-bootstrap.js` 把 `wx.request` / `wx.uploadFile` / `wx.makePhoneCall` / `wx.createInnerAudioContext` / `wx.getRecorderManager` 换成浏览器实现
-- **录音**：`getUserMedia` 采 PCM → 降采样 16k → 手写 WAV 头 → `/speech/recognize`。不用 `MediaRecorder`，因为安卓输出 webm/opus，后端只认 WAV/MP3
-- **后端**：Python FastAPI + SQLite，模型走 DeepSeek / GLM 兼容接口
+---
 
-## 测试
+## 后端结构
 
-```bash
-cd 源码
-npm run check    # 项目结构、页面跳转、语法
-npm test         # 38 个前端测试
 ```
+backend/
+├── agent/        对话与生成（访谈、陪伴、报告、告别、树洞、日记）
+├── memory/       记忆层（三类离别的抽取/召回/状态、事实、肖像、时间）
+├── emotion/      情绪识别、危机干预
+├── gateway/      模型/语音/视觉/存储/支付/微信 的适配
+├── api/          HTTP 路由
+├── tests/        27 个测试文件
+└── deploy/       Docker
+```
+
+**关键设计**：
+
+- `agent/` 只管「说什么」，`memory/` 只管「记住什么」，两者不混
+- `gateway/` 把所有外部依赖包一层，换模型只改这里
+- 危机信号在 `emotion/crisis.py` 单独处理，命中时中止普通回复，弹心理援助热线
+
+---
+
+## 收藏页的三个包
+
+收藏的洞洞板上有四件挂件，点进去是：
+
+| 挂件 | 页面 | 来源 |
+|---|---|---|
+| 信封 | 信箱 | 独立单文件应用，已拆解接入 `源码/pages/mailbox/` |
+| 拍立得 | 照片墙 | 同上，`源码/pages/wall/` |
+| 记忆球 | 时光相册 | 同上，`源码/pages/album/` |
+| 物品 | 列表 | 项目自己的空态 |
+
+**实现方式**：每个包有独立的 canvas、动画、localStorage，用 iframe 承载，各跑各的 document。直接往项目 DOM 里注入会和项目的渲染运行时打架（点击事件靠 `data-ma-*` 属性委托，注入的节点没有这些属性）。
+
+三个包的资源在 `body.js` / `scriptSource.js` 里，图片压到 300px / webp q42，总 5MB。
+
+---
+
+## 两个坑
+
+### 1. `sync.mjs` 不能用 mtime 判断
+
+原本写的是「副本比源文件新就跳过同步」。但 checkout、拷贝、解压都会刷新 mtime，副本一旦比源文件新，**哪怕内容已经变了也会跳过**。
+
+结果是：改了代码、重新构建、`qmuse import` 报「源码没有变化」、线上永远是旧版本。
+
+**已改成比对 sha256 内容。**
+
+### 2. `qmuse import` 按 git HEAD 算 hash
+
+改了 `src/assets/make-again.html` 之后**必须先 commit**，否则它认为没变化，不会上传。
+
+---
 
 ## 已知限制
 
-- AI 回复为文字，未接语音合成（TTS）
-- 历史语音刷新后无法回放（blob URL 只在当前会话有效）
-- 部分小众浏览器（如 Via）可能禁用 `getUserMedia`
+| 项 | 说明 |
+|---|---|
+| 单文件 6.2MB | 三个包的图片已经压到极限。再加东西会超 QMuse 的 9.47MB 发布预算 |
+| 语音 | 代码改过三轮（长按延迟、滑出中断、麦克风重复授权），真机待最终确认 |
+| `mosecStatus: REJECTED` | 平台侧状态，从 12-04 05:31 起一直是，**没影响过发布**，不用管 |
+
+---
 
 ## 文档
 
-- [项目介绍](调研/项目介绍.md)
-- [比赛研究](调研/比赛研究.md)
-- [群上下文](调研/群上下文-支付宝智能体涌现奖.md)
-- [修复记录](开发记录/修复记录-20261202.md)
+- [交接说明.md](交接说明.md) —— 接手先看这个
+- [调研/README.md](调研/README.md) —— 竞品和比赛资料索引
+- [开发记录/](开发记录/) —— 每次修了什么、为什么
+- [源码/backend/README.md](源码/backend/README.md) —— 后端细节
+
+---
+
+## 团队
+
+- 余奕：开发和上线
+- 程佳锐：产品文案
+- 陈籽言：视觉和配图
+- 郝广昱：手机测试
