@@ -36,7 +36,7 @@ Page({
     avatarHint: isH5() ? '从相册选一张' : '用微信头像，或从相册选',
     nickname: '', avatar: '', lossType: '', subject: '', subjectDraft: '', losses: LOSS, comfort: [],
     question: null, suggestions: [], draft: '', recording: false, preparing: false, seconds: 0, canceling: false,
-    total: 7, report: null, waitingReport: false, breathText: '', breathCount: 0, breathDone: false, resumeStep: '', returning: false, archiveCount: 0, subjectFocus: false
+    total: 7, report: null, waitingReport: false, breathText: '', breathCount: 0, breathDone: false, resumeStep: '', returning: false, archiveCount: 0, subjectFocus: false, canLeaveNow: false
   },
   onLoad() {
     this._queue = Promise.resolve()
@@ -79,7 +79,20 @@ Page({
     })
   },
   go(screen, extra) {
-    this.setData(Object.assign({ screen, phase: PHASE[screen] != null ? PHASE[screen] : this.data.phase, loading: false, subjectFocus: false }, extra || {}))
+    // 「以后慢慢聊」在这些屏不出现：
+    //   letter   主创的信还没读，这时候退出等于什么都没开始
+    //   welcome  开场白/又见面了，只是打个招呼
+    //   ending   已经在说「从今天起」了，马上就能进去
+    // 其余每一屏都给：包括「欢迎回来」和「填称呼」——
+    // 用户此刻想的是「先不聊了」，不该逼他先做完选择或填完表。
+    const quiet = { letter: 1, welcome: 1, ending: 1 }
+    this.setData(Object.assign({
+      screen,
+      phase: PHASE[screen] != null ? PHASE[screen] : this.data.phase,
+      loading: false,
+      subjectFocus: false,
+      canLeaveNow: !quiet[screen]
+    }, extra || {}))
     if (screen === 'breath') this.startBreath()
     // 输入框等进场动画结束、位置定下来再聚焦，光标不会跟着跳
     clearTimeout(this._focusTimer)
@@ -211,15 +224,15 @@ Page({
     this.setData({ busy: false })
   },
 
-  // 跳过整个访谈：直接进陪伴，之后在聊天里慢慢了解。
-  // 用户可能只是今晚不想被问一堆问题，不该拦着他。
-  skipInterview() {
+  // 常驻的「以后慢慢聊」：不必把提问聊完也能先进去。
+  // 这不是放弃，只是把这段对话往后放——想聊的时候随时都在。
+  leaveForNow() {
     if (this.data.busy) return
     wx.showModal({
-      title: '跳过这些提问？',
-      content: '可以直接开始聊天。想聊的时候再说，我随时都在。',
-      confirmText: '直接开始',
-      cancelText: '还是聊聊',
+      title: '先聊到这儿？',
+      content: '可以先进去，想聊的时候再回来。我不会催你。',
+      confirmText: '先进去',
+      cancelText: '再坐一会儿',
       success: async result => {
         if (!result.confirm) return
         this.setData({ busy: true })
@@ -227,7 +240,7 @@ Page({
           await this.settle()
           await service.skipOnboarding()
           const ob = await this.sync(true)
-          // 跳过之后通常直接进主聊天；后端若还有报告阶段就交给它
+          // 后端若还有报告阶段就交给它，否则直接进陪伴
           if (ob.step === 'report') this.go('report')
           else this.go('ending')
         } catch (error) { showError(error) }

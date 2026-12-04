@@ -144,15 +144,21 @@ page { height: 100%; overflow: hidden; }
 
 
 
-/* 跳过访谈：一个不显眼的文字入口，不抢主按钮的注意力 */
-.ob-skip {
-  display: block;
-  margin-top: 28rpx;
-  padding: 12rpx 20rpx;
-  font-size: 24rpx;
-  color: var(--ma-ink-3);
+/* 「以后慢慢聊」：常驻在右下角，不抢主按钮，但一直在那儿。
+   不用 absolute 靠底，是因为各屏内容高度不同，会被内容顶开或压住；
+   固定在右下角，每一屏都在同一个位置。 */
+.ob-leave {
+  position: fixed;
+  right: 36rpx;
+  bottom: calc(40rpx + env(safe-area-inset-bottom));
+  z-index: 30;
+  padding: 14rpx 26rpx;
+  border-radius: 999rpx;
+  font-size: 23rpx;
   letter-spacing: .06em;
-  text-align: center;
-  opacity: .85;
+  color: rgba(31, 28, 39, .48);
+  background: rgba(255, 255, 255, .72);
+  box-shadow: inset 0 2rpx 0 #FFF, 0 6rpx 20rpx rgba(110, 90, 150, .12);
 }
-.ob-skip:active { opacity: .5; }
+.ob-leave:active { opacity: .55; transform: scale(.96); }
+

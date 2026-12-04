@@ -134,7 +134,6 @@
       <text class="ob-lead ob-center-text">大约 {{total}} 个问题，十来分钟。\n可以说，也可以打字；说多说少都可以。\n聊完，我会给你写一封信。</text>
       <view class="ob-flex"></view>
       <button class="ma-pill ob-wide" hover-class="ma-pill-pressed" bindtap="beginInterview" disabled="{{busy}}">{{busy ? '正在准备…' : '我准备好了'}}</button>
-      <text class="ob-skip" bindtap="skipInterview">{{busy ? '' : '现在不想聊，直接开始'}}</text>
     </view>
 
     <!-- ⑩ 一问一答 -->
@@ -201,6 +200,10 @@
       <view class="ob-flex"></view>
       <button class="ma-pill ob-wide ob-late" style="animation-delay: 3.4s" hover-class="ma-pill-pressed" bindtap="enterChat">好</button>
     </view>
+
+    <!-- 常驻的「以后慢慢聊」：除了开场白和主创的信，每一屏都能看到。
+         想聊的时候随时可以聊，不想聊也不该被拦在门外。 -->
+    <text wx:if="{{canLeaveNow}}" class="ob-leave" bindtap="leaveForNow">{{busy ? '' : '以后慢慢聊'}}</text>
   </block>
 </view>
 
