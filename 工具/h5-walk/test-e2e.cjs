@@ -22,16 +22,19 @@ const URL = process.argv[3]
 
   await page.goto(URL, { waitUntil: 'networkidle2', timeout: 120000 })
 
-  // 线上页面在 iframe 里，本地直出
+  // 线上页面在 iframe（about:srcdoc）里，本地直出。
+  // 平台浮标「使用 QMuse 创作」会先出现，不能拿它当加载完成的信号。
   let frame = null
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 40; i++) {
     await sleep(3000)
     frame = page.frames().find(f => f.url() === 'about:srcdoc')
-    if (!frame) frame = page.mainFrame()
+    if (!frame) continue
     const t = await frame.evaluate(() => document.body.innerText.trim()).catch(() => '')
-    if (t.length > 10) break
+    if (t.includes('Make Again') || t.includes('开始') || t.includes('陪伴')) break
+    frame = null
   }
   if (!frame) { console.log('没有可用 frame'); await browser.close(); return }
+  console.log('首屏: ' + (await frame.evaluate(() => document.body.innerText.replace(/\n+/g, ' ').trim().slice(0, 60))))
 
   const clickT = (w) => frame.evaluate((w) => {
     const els = [...document.querySelectorAll('*')]
@@ -80,7 +83,8 @@ const URL = process.argv[3]
   // 三个挂件
   // 注意：聊天页顶部也有 data-key（陪伴/回忆页签），必须先限定在收藏页里找，
   // 否则会点到隐藏的那个，表现为「点了没反应」。
-  const clickPeg = (key) => page.evaluate((k) => {
+  // 线上页面在 iframe 里，所以要在 frame 内查询，不是外层 document。
+  const clickPeg = (key) => frame.evaluate((k) => {
     const page = [...document.querySelectorAll('.ma-native-page')]
       .find(p => !p.hidden && p.dataset.route === 'pages/collection/collection')
     if (!page) return 'no collection page'
@@ -97,7 +101,7 @@ const URL = process.argv[3]
     let ok = false
     for (let i = 0; i < 8; i++) {
       await sleep(2500)
-      const state = await page.evaluate(() => {
+      const state = await frame.evaluate(() => {
         const pages = [...document.querySelectorAll('.ma-native-page')].filter(p => !p.hidden)
         const pkg = document.querySelector('.pkg')
         const frame = document.querySelector('[data-pkg] iframe')
@@ -135,3 +139,4 @@ const URL = process.argv[3]
   console.log('错误: ' + (errs.length ? errs.slice(0, 3).join(' || ') : '无'))
   await browser.close()
 })()
+
