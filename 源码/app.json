@@ -9,9 +9,6 @@
     "pages/privacy/privacy",
     "pages/farewell/farewell",
     "pages/archive/archive",
-    "pages/mailbox/mailbox",
-    "pages/wall/wall",
-    "pages/album/album",
     "pages/shelf/shelf"
   ],
   "window": {
