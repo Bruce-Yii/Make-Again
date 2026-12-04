@@ -11,7 +11,8 @@
     "pages/archive/archive",
     "pages/mailbox/mailbox",
     "pages/wall/wall",
-    "pages/album/album"
+    "pages/album/album",
+    "pages/shelf/shelf"
   ],
   "window": {
     "navigationStyle": "custom",

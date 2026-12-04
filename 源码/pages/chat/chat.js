@@ -64,8 +64,8 @@ Page({
   // ---- 顶栏：陪伴 / 回忆 / 我的 / ＋ ----
   switchPane(event) { const pane = event.detail.key; this.setData({ pane, memoriesStamp: pane === 'memories' ? Date.now() : this.data.memoriesStamp }); if (pane === 'chat') this.followUpGoal() },
   openMe() { this.setData({ showMe: true, meStamp: Date.now() }) },
-  // 收藏：进收藏页的洞洞板，三件挂件分别打开信箱/照片墙/时光相册
-  openCollection() { wx.navigateTo({ url: '/pages/collection/collection' }) },
+  // 收藏：进融合版（透明文件夹 + 四类内容）
+  openCollection() { wx.navigateTo({ url: '/pages/shelf/shelf' }) },
   closeMe() { this.setData({ showMe: false }) },
   meChanged(event) { this.setData({ me: event.detail }) },
   useStarter(event) {

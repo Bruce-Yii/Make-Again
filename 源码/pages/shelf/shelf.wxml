@@ -1,0 +1,6 @@
+<view class="shelf">
+  <view class="shelf-top">
+    <view class="shelf-back" bindtap="back">‹ 返回</view>
+  </view>
+  <view class="shelf-host" data-pkg="shelf"></view>
+</view>
