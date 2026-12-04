@@ -75,43 +75,98 @@ function encodeWav(samples, rate) {
   return new Blob([view], { type: 'audio/wav' })
 }
 
-// 预热：把麦克风流提前拿到并挂在后台。
-// 只在用户已经点过页面（有手势）之后调用，否则浏览器会拦。
-const warm = { stream: null, ctx: null, promise: null }
+// 预热：把麦克风流提前拿到并挂在后台，整段会话只申请一次权限。
+//
+// 关于「每次进来都要重新授权」：
+//   浏览器把麦克风授权按「源」保存（协议+域名+端口）。同一个源下，只要不主动
+//   stop() 掉轨道、不刷新页面，浏览器就不会再问。所以这里的关键是：
+//     1. 拿到流之后一直留着，录音结束也不关；
+//     2. 页面一有用户手势就预热，别等到第一次按下才申请。
+//   如果浏览器本身不记忆这个源的授权（无痕模式、部分 App 内置 WebView），
+//   页面层面无法绕过，那是浏览器行为。
+const warm = { stream: null, ctx: null, promise: null, denied: false }
+
+function warmAlive() {
+  return !!(warm.stream && warm.stream.getTracks().some(track => track.readyState === 'live'))
+}
 
 function prewarm() {
   if (!isH5() || typeof navigator === 'undefined' || !navigator.mediaDevices) return Promise.resolve(null)
-  if (warm.stream && warm.stream.getTracks().every(track => track.readyState === 'live')) return Promise.resolve(warm.stream)
+  if (warmAlive()) return Promise.resolve(warm.stream)
   if (warm.promise) return warm.promise
+  if (warm.denied) return Promise.resolve(null)
   warm.promise = navigator.mediaDevices
     .getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
     .then(stream => {
       warm.stream = stream
+      warm.denied = false
+      // 用户从系统层面收回权限时同步清掉，下次会重新申请
+      stream.getTracks().forEach(track => {
+        track.addEventListener('ended', () => {
+          if (warm.stream === stream) { warm.stream = null }
+        })
+      })
       const Ctx = window.AudioContext || window.webkitAudioContext
-      if (Ctx) { warm.ctx = new Ctx(); if (warm.ctx.state === 'suspended') warm.ctx.resume().catch(() => {}) }
+      if (Ctx && !warm.ctx) {
+        warm.ctx = new Ctx()
+        if (warm.ctx.state === 'suspended') warm.ctx.resume().catch(() => {})
+      }
       return stream
     })
-    .catch(() => null)
+    .catch(error => {
+      // 明确被拒时记下来，避免反复弹窗骚扰；用户主动按下时再试一次
+      const denied = error && (error.name === 'NotAllowedError' || error.name === 'SecurityError')
+      if (denied) warm.denied = true
+      return null
+    })
     .finally(() => { warm.promise = null })
   return warm.promise
+}
+
+// 页面第一次有用户手势时调用一次：把权限问掉，后面就不再打扰
+let armed = false
+function armOnFirstGesture() {
+  if (armed || !isH5() || typeof document === 'undefined') return
+  armed = true
+  const fire = () => {
+    prewarm()
+    document.removeEventListener('pointerdown', fire, true)
+    document.removeEventListener('touchstart', fire, true)
+    document.removeEventListener('click', fire, true)
+  }
+  document.addEventListener('pointerdown', fire, true)
+  document.addEventListener('touchstart', fire, true)
+  document.addEventListener('click', fire, true)
+}
+
+// 真正离开页面时才释放麦克风
+if (isH5() && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('pagehide', () => {
+    if (warm.stream) {
+      try { warm.stream.getTracks().forEach(track => track.stop()) } catch (_) {}
+      warm.stream = null
+    }
+  })
 }
 
 // 一次录音的采集句柄，供 holdRecorder 和 recorderManager 共用
 function createCapture() {
   let stream = null, ctx = null, source = null, node = null
-  let chunks = [], recording = false, startedAt = 0, reused = false
+  let chunks = [], recording = false, startedAt = 0
 
   async function begin() {
-    // 优先用预热好的流，省掉 getUserMedia 的冷启动
-    const ready = warm.stream && warm.stream.getTracks().every(track => track.readyState === 'live')
-    if (ready) {
+    // 优先用预热好的流；没有就现申请，并把它转成长期复用
+    if (warmAlive()) {
       stream = warm.stream
-      reused = true
     } else {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-      })
-      reused = false
+      warm.denied = false
+      stream = await prewarm()
+      if (!stream) {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        })
+        warm.stream = stream
+      }
     }
     const Ctx = window.AudioContext || window.webkitAudioContext
     ctx = warm.ctx && warm.ctx.state !== 'closed' ? warm.ctx : new Ctx()
@@ -133,8 +188,8 @@ function createCapture() {
   function cleanup() {
     try { if (node) { node.onaudioprocess = null; node.disconnect() } } catch (_) {}
     try { if (source) source.disconnect() } catch (_) {}
-    // 预热流留着复用，别把麦克风关掉，否则下次又要冷启动
-    if (stream && !reused) { try { stream.getTracks().forEach(track => track.stop()) } catch (_) {} }
+    // 关键：不关闭麦克风轨道。轨道一关，浏览器就认为这次会话结束，
+    // 下次再要就得重新走一遍授权。留到 pagehide 才释放。
     node = null; source = null; ctx = null; stream = null
   }
 
@@ -337,5 +392,6 @@ function nativeHoldRecorder(handlers) {
   }
 }
 
-module.exports = { holdRecorder, prewarm }
+module.exports = { holdRecorder, prewarm, armOnFirstGesture }
+
 
