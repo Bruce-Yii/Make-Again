@@ -1,0 +1,15 @@
+const puppeteer = require('puppeteer-core')
+const sleep = (ms) => new Promise(r => setTimeout(r, ms))
+;(async () => {
+  const browser = await puppeteer.launch({ executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', headless: 'new', args: ['--no-sandbox'] })
+  const page = await browser.newPage()
+  await page.setViewport({ width: 390, height: 844, isMobile: true })
+  const errs = []
+  page.on('pageerror', e => errs.push(String(e).slice(0,100)))
+  await page.goto(process.argv[2], { waitUntil: 'networkidle2', timeout: 60000 })
+  await sleep(4000)
+  const t = await page.evaluate(() => document.body.innerText.replace(/\n{2,}/g,'\n').trim().slice(0,200))
+  console.log('首屏:\n' + t)
+  console.log('\n错误: ' + (errs.length ? errs.slice(0,2).join(' || ') : '无'))
+  await browser.close()
+})()
