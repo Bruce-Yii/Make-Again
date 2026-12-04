@@ -11,6 +11,10 @@ import appHtml from "@/assets/make-again.html?raw";
 // 注意：平台会给页面里的 localStorage 加命名空间前缀，所以开关必须注入到 iframe 内部。
 const params = new URLSearchParams(window.location.search);
 const demoMode = params.get("demo") === "1";
+
+// 发布标记。改这个值能让 qmuse import 认出新版本。
+// 它同时会出现在页面 title 上，方便确认线上跑的是哪一版。
+const BUILD_TAG = "2026-12-05a";
 const apiBase = params.get("api") || "https://makeagain.edsionc.top/api";
 const injectScript = demoMode
   ? `<script>window.__MA_DEMO__=true</script>`
@@ -144,7 +148,7 @@ function MakeAgain() {
 
   return (
     <iframe
-      title="Make Again"
+      title={"Make Again " + BUILD_TAG}
       srcDoc={html}
       allow="microphone; autoplay"
       style={{
