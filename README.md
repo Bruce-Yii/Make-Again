@@ -39,35 +39,45 @@ npm test             # 38 个测试
 npm run build:h5     # 生成 Make-Again-H5.html（单文件，6.2MB）
 ```
 
-产物是**一个 HTML 文件**，样式、脚本、图片全部内联。双击就能打开（但走不了后端，需要下面的后端）。
+产物是**一个 HTML 文件**，样式、脚本、图片全部内联。
 
 ### 后端
 
-后端是完整的，可以自己部署。
+**后端已经在跑，不用自己部署。**
+
+`https://makeagain.edsionc.top/api`
+
+小程序版和 H5 版用的是**同一个后端**：
+
+| 位置 | 配置 |
+|---|---|
+| `源码/utils/config.js` | `API_BASE = 'https://makeagain.edsionc.top/api'` |
+| `h5-qmuse/src/routes/index.tsx` | 默认 `https://makeagain.edsionc.top/api` |
+
+线上 H5 直接连这个地址，改前端不需要动后端。
+
+**服务器的运维由团队负责**（服务器本来就在团队手上）。`源码/backend/` 里是同一套后端的源码，改后端逻辑时需要同步过去重新部署。
+
+如果要本地跑后端调试：
 
 ```bash
 cd 源码/backend
 pip install -r requirements.txt
 cp .env.example .env.production     # 填上你的配置
-python preflight.py                 # 校验配置
+python preflight.py
 uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
-**用 Docker（推荐）**：
+或者用 Docker：
 
 ```bash
 cd 源码/backend/deploy
-docker compose up -d api            # 只起 API
 docker compose up -d                # API + 后台 worker
 ```
 
-`docker-compose.yml` 里已经写好：
-- SQLite 数据落在 `makeagain-data` 卷，和上传文件同一个卷
-- `api` 限内存 400m，`worker` 限 300m
-- 健康检查打 `/api/health`
-- 启动前自动跑 `preflight.py` 校验配置
+`docker-compose.yml` 里已经写好：SQLite 和上传文件同一个卷、内存限制、健康检查、启动前自动跑 `preflight.py`。
 
-**要配什么**：见 `源码/backend/.env.example`。主要是数据库、模型 API key、对象存储。
+**改后端要注意**：CORS 需要放行 `https://b1sdclst20lx.app.qmuse.pub`，否则 H5 调不通。
 
 ### 发布到 QMuse
 
