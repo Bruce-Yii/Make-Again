@@ -143,3 +143,16 @@ page { height: 100%; overflow: hidden; }
 .is-on .ob-choice-img { transform: scale(1.1) rotate(-4deg); }
 
 
+
+/* 跳过访谈：一个不显眼的文字入口，不抢主按钮的注意力 */
+.ob-skip {
+  display: block;
+  margin-top: 28rpx;
+  padding: 12rpx 20rpx;
+  font-size: 24rpx;
+  color: var(--ma-ink-3);
+  letter-spacing: .06em;
+  text-align: center;
+  opacity: .85;
+}
+.ob-skip:active { opacity: .5; }

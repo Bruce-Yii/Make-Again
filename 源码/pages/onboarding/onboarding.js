@@ -211,6 +211,31 @@ Page({
     this.setData({ busy: false })
   },
 
+  // 跳过整个访谈：直接进陪伴，之后在聊天里慢慢了解。
+  // 用户可能只是今晚不想被问一堆问题，不该拦着他。
+  skipInterview() {
+    if (this.data.busy) return
+    wx.showModal({
+      title: '跳过这些提问？',
+      content: '可以直接开始聊天。想聊的时候再说，我随时都在。',
+      confirmText: '直接开始',
+      cancelText: '还是聊聊',
+      success: async result => {
+        if (!result.confirm) return
+        this.setData({ busy: true })
+        try {
+          await this.settle()
+          await service.skipOnboarding()
+          const ob = await this.sync(true)
+          // 跳过之后通常直接进主聊天；后端若还有报告阶段就交给它
+          if (ob.step === 'report') this.go('report')
+          else this.go('ending')
+        } catch (error) { showError(error) }
+        this.setData({ busy: false })
+      }
+    })
+  },
+
   // ⑩ 一问一答
   toggleMode() { this.setData({ mode: this.data.mode === 'voice' ? 'text' : 'voice' }) },
   onDraft(event) { this.setData({ draft: event.detail.value }) },

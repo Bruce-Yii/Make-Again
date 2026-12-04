@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Make Again</title>
+<style>
+/* ===== 基础：新项目的底色和字体 ===== */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body {
+  background: radial-gradient(ellipse 58% 44% at 50% 50%, rgba(188,215,250,.45), transparent 70%),
+              radial-gradient(ellipse 52% 40% at 50% 50%, rgba(250,220,234,.4), transparent 70%),
+              radial-gradient(ellipse 48% 38% at 50% 50%, rgba(222,201,250,.32), transparent 70%),
+              #F8FAFF;
+  color: #35333D;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  display: flex; align-items: center; justify-content: center;
+}
+#app { position: relative; width: min(100vw, 430px); height: min(100vh, 900px);
+       overflow: hidden; display: flex; flex-direction: column; }
+@media (min-width: 500px) { #app { border-radius: 40px; box-shadow: 0 40px 100px rgba(50,30,70,.25); } }
+
+#content { flex: 1; position: relative; overflow: hidden; }
+.page { position: absolute; inset: 0; display: none; flex-direction: column; }
+.page.on { display: flex; }
+
+/* ===== 首页：吸收旧项目的克制 ===== */
+.home { flex: 1; padding: 62px 30px 20px; }
+.home-kicker { display: block; color: #9D95A7; font-size: 12.5px; margin-bottom: 11px; letter-spacing: .1em; }
+.home-title { display: block; font-size: 21.5px; font-weight: 500; line-height: 1.6; color: #4F465A; letter-spacing: -.5px; }
+.home-entry { margin: 26px 0 30px; }
+.home-btn { display: flex; align-items: center; justify-content: center; width: 100%; height: 50px;
+  border: 0; border-radius: 999px; background: #665273; color: #fff; font: inherit; font-size: 15px;
+  letter-spacing: .04em; cursor: pointer; box-shadow: 0 14px 34px rgba(102,82,115,.26); }
+.home-btn:active { transform: scale(.985); }
+.home-note { font-size: 11.5px; color: #A49DAC; line-height: 1.9; }
+
+/* ===== 聊天：占位，说明这是项目里的页面 ===== */
+.chat-holder { flex: 1; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 12px; padding: 40px; text-align: center; }
+.chat-orb { width: 96px; height: 96px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fff 0 13%, #F1EAFB 25%, #CDBDEF 58%, #9F88D2);
+  box-shadow: 0 10px 30px rgba(159,136,210,.4); }
+.chat-hint { font-size: 12px; color: #A49DAC; line-height: 1.8; max-width: 250px; }
+
+/* ===== 收藏：洞洞板（新项目原有） ===== */
+.board { flex: 1; display: flex; flex-direction: column; padding: 54px 26px 16px; }
+.board-head { text-align: center; margin-bottom: 24px; }
+.board-kicker { font-size: 11px; letter-spacing: .5em; color: #9993A3; }
+.board-title { margin-top: 8px; font-size: 23px; font-weight: 600; letter-spacing: -.02em; }
+.board-foot { margin-top: auto; padding-top: 14px; text-align: center; font-size: 11px; color: #A49DAC; letter-spacing: .18em; }
+.pegboard-wrap { margin-top: 6px; }
+.pegboard { position: relative; display: flex; flex-wrap: wrap; align-content: flex-start; min-height: 390px; padding: 15px 12px 35px; border-radius: 18px; border: 1px solid #B9946844; background-image: radial-gradient(circle, rgba(122,88,52,.30) 1.1px, transparent 1.5px), radial-gradient(circle, rgba(255,238,214,.5) 0.7px, transparent 1px), repeating-linear-gradient(96deg, rgba(133,97,58,.10) 0 2.5px, transparent 2.5px 10.5px), repeating-linear-gradient(84deg, rgba(255,232,200,.12) 0 2px, transparent 2px 13px), linear-gradient(155deg,#E3BF8F 0%,#D6B07C 42%,#C9A06D 100%); background-size: 13.5px 13.5px, 9.5px 9.5px, auto, auto, auto; box-shadow: inset 0 1.5px 7px #7A5A3366, inset 0 0 0 1.5px #F6E7CB, 0 8px 22px #8F7BA22E; }
+.peg { display: flex; flex-direction: column; align-items: center; width: 44%; }
+.peg:nth-child(1) { margin: 4px 0 0 4px; }
+.peg:nth-child(1) .peg-art { transform: rotate(-6deg); }
+.peg:nth-child(2) { margin: 32px 0 0 21px; }
+.peg:nth-child(2) .peg-art { transform: rotate(4deg); }
+.peg:nth-child(3) { margin: 33px 0 0 24px; }
+.peg:nth-child(3) .peg-art { transform: rotate(-3deg); }
+.peg:nth-child(4) { margin: 22px 2px 0 12px; }
+.peg:nth-child(4) .peg-art { transform: rotate(7deg); }
+.peg-pin { width: 11px; height: 11px; border-radius: 50%; margin-bottom: 9px; background: radial-gradient(circle at 34% 30%, #FFFFFF, #C9BCD8 58%, #9C8AAF); box-shadow: 0 2px 4px #6B4E2E77, inset 0 -1px 1.5px #8F7BA266; }
+.peg:active .peg-pin { transform: scale(.85); }
+.peg-art { position: relative; transition: transform .18s ease; }
+.peg:active .peg-art { transform: scale(.93) !important; }
+.peg-label { margin-top: 10px; font-size: 11.5px; color: #6E5233; letter-spacing: 2px; text-shadow: 0 0.5px 1px #F6E7CB; }
+/* 信封 */
+.art-envelope { width: 79px; height: 56px; filter: drop-shadow(0 5px 8px #81728F33); }
+.ae-body { position: absolute; inset: 0; border-radius: 6px; background: linear-gradient(150deg,#E7DFEF,#C4B4D4 60%,#B3A1C6); border: 0.5px solid #FFFFFFAA; }
+.ae-flap { position: absolute; left: 0; right: 0; top: 0; height: 58%; border-radius: 6px 6px 0 0; background: linear-gradient(165deg,#D3C6E2,#B5A3C9); clip-path: polygon(0 0, 100% 0, 50% 100%); box-shadow: inset 0 -3px 5px #81728F22; }
+/* 物品盒 */
+.art-box { width: 64px; height: 61px; filter: drop-shadow(0 5px 8px #81728F33); }
+.ab-lid { position: absolute; left: 3px; right: 3px; top: 0; height: 15px; border-radius: 6px; background: linear-gradient(150deg,#CBB9DD,#A993C0); }
+.ab-body { position: absolute; left: 0; right: 0; top: 12px; bottom: 0; border-radius: 7px; background: linear-gradient(160deg,#EFE9F6,#D4C8E4 70%,#C2B1D6); border: 0.5px solid #FFFFFFAA; }
+.ab-ribbon { position: absolute; left: 50%; top: 0; bottom: 0; width: 9px; transform: translateX(-50%); background: linear-gradient(180deg,#B7A2CF,#9A85B8); opacity: .85; }
+/* 拍立得 */
+.art-polaroid { width: 68px; padding: 6px 6px 15px; border-radius: 5px; background: #FFF; box-shadow: 0 6px 11px #81728F38, inset 0 0 0 0.5px #EFE9F4; }
+.ap-photo { position: relative; height: 59px; border-radius: 3px; overflow: hidden; background: linear-gradient(180deg,#C5C9EC 0%,#E4CFE4 52%,#F2E3EC 100%); }
+.ap-photo::after { content: ''; position: absolute; left: -12%; right: -12%; bottom: 0; height: 46%; background: linear-gradient(160deg,#A79BC2,#8E7FA8); clip-path: polygon(0 100%, 22% 34%, 44% 68%, 66% 22%, 100% 100%); }
+/* 记忆球 */
+.art-orb { width: 61px; height: 61px; border-radius: 50%; background: radial-gradient(circle at 31% 24%, #FDFDFFDD 0, transparent 34%), radial-gradient(ellipse at 66% 72%, #F2DEEE, transparent 58%), linear-gradient(145deg,#B9C4EE,#DED4F4 55%,#BAC9EE); border: 1.5px solid #FFFFFFE6; box-shadow: 0 6px 12px #B6A0CE44, inset 0 0 6px #FFFFFFCC; }
+.ao-spark { position: absolute; width: 6px; height: 6px; top: 17px; left: 16px; background: #FFFFFFE0; transform: rotate(45deg); box-shadow: 15px 4px 5px #FFFFFFCC; }
+/* 返回与空态 */
+.board-back { display: inline-flex; align-items: center; margin: 2px 0 11px; padding: 5px 15px 5px 10px; border: 0.5px solid rgba(129,114,143,.3); border-radius: 499.5px; background: rgba(255,255,255,.6); color: #81728F; font-size: 11.5px; line-height: 1.5; }
+.board-back::after { border: 0; }
+.board-back-arrow { font-size: 15px; margin-right: 3px; margin-top: -1px; }
+.empty-state { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 60px 30px; text-align: center; }
+.empty-title { font-size: 15px; color: #7A6A89; font-weight: 500; }
+.empty-description { font-size: 12px; color: #A79AAF; line-height: 1.8; }
+
+/* 琉璃：引导卡片是玻璃，按钮是墨色；洞洞板变成一块磨砂玻璃板 */
+.chat-guide-scrim { background: rgba(40,30,60,.26); }
+.chat-guide { border: 0; border-radius: 28px; background: rgba(255,255,255,.78); box-shadow: inset 0 1px 0 #FFF, 0 20px 45px rgba(60,40,100,.22); }
+.chat-guide-kicker { color: var(--ma-ink-3); }
+.chat-guide-sparkle { color: var(--ma-ink-3); }
+.chat-guide-title { font-family: var(--ma-serif); font-weight: 600; color: var(--ma-ink); }
+.chat-guide-button, .chat-guide-button[disabled] { height: 52px; background: var(--ma-pill); box-shadow: var(--ma-pill-shadow); font-size: 14.5px; }
+.chat-guide-tabs { background: #F7F6FB; border-top-color: rgba(31,28,39,.06); }
+.chat-guide-tab-current { color: var(--ma-ink); }
+.chat-guide-tab-chat { color: var(--ma-ink); background: #FFF; box-shadow: 0 0 0 5px #FFF, 0 0 0 11.5px rgba(216,198,242,.45), 0 9.5px 24px rgba(110,90,150,.3); }
+.pegboard { border: 0; border-radius: 28px; background-color: transparent; background-image: radial-gradient(circle, rgba(110,90,150,.22) 1.2px, transparent 1.5px), linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,.45)); background-size: 22px 22px, 100% 100%; box-shadow: var(--ma-glass-shadow); }
+.peg-pin { background: radial-gradient(circle at 34% 30%, #FFF, #D8C6F2 58%, #9B83C9); box-shadow: 0 2px 4px rgba(110,90,150,.35), inset 0 -1px 1.5px rgba(110,90,150,.3); }
+.peg-label { font-family: var(--ma-serif); color: var(--ma-ink); font-weight: 600; text-shadow: none; }
+.letter-list { border: 0; background: var(--ma-glass); box-shadow: var(--ma-glass-shadow); }
+.board-back { border: 0; background: rgba(255,255,255,.6); box-shadow: inset 0 1px 0 #FFF, 0 3px 8px rgba(110,90,150,.08); color: var(--ma-ink); font-size: 12.5px; }
+.empty-title { font-family: var(--ma-serif); font-size: 17px; color: var(--ma-ink); font-weight: 600; }
+.empty-description { font-size: 13px; color: var(--ma-ink-2); }
+
+
+/* ===== 我的：占位 ===== */
+.me-holder { flex: 1; display: flex; flex-direction: column; padding: 62px 30px; gap: 14px; }
+.me-title { font-size: 21.5px; font-weight: 500; color: #4F465A; }
+.me-card { padding: 18px 20px; border-radius: 24px; background: rgba(255,255,255,.72);
+  border: 1px solid rgba(255,255,255,.9); box-shadow: 0 10px 28px rgba(80,60,110,.08); }
+.me-row { display: flex; justify-content: space-between; font-size: 13.5px; color: #4F465A; }
+.me-sub { margin-top: 5px; font-size: 11.5px; color: #A49DAC; }
+
+/* ===== 包页面：套我们自己的顶栏 ===== */
+.pkg-top { flex: none; display: flex; align-items: center; gap: 10px;
+  padding: 52px 18px 12px; background: rgba(248,250,255,.94);
+  backdrop-filter: blur(14px); border-bottom: 1px solid rgba(129,114,143,.10); }
+.pkg-back { display: inline-flex; align-items: center; border: 1px solid rgba(129,114,143,.3);
+  border-radius: 999px; background: rgba(255,255,255,.6); color: #81728F; font: inherit;
+  font-size: 11.5px; line-height: 1.5; padding: 5px 15px 5px 10px; cursor: pointer; }
+.pkg-back:active { opacity: .6; }
+.pkg-title { font-size: 12.5px; color: #94909B; letter-spacing: .22em; }
+.pkg-frame { flex: 1; border: 0; width: 100%; background: #D9D2DF; display: block; }
+
+/* ===== 空态（从旧项目搬） ===== */
+.empty-state { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 60px 30px; text-align: center; }
+.empty-title { font-size: 15px; color: #7A6A89; font-weight: 500; }
+.empty-description { font-size: 12px; color: #A79AAF; line-height: 1.8; }
+
+/* ===== 底部 tab（项目原有） ===== */
+.tabbar { flex: none; display: flex; height: 56px; padding-bottom: env(safe-area-inset-bottom);
+  background: rgba(248,250,255,.96); backdrop-filter: blur(18px);
+  border-top: 1px solid rgba(129,114,143,.10); }
+.tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; border: 0; background: transparent; font: inherit; cursor: pointer; color: #9E98A6; }
+.tab.on { color: #665273; }
+.tab-icon { width: 21px; height: 21px; }
+.tab-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6;
+  stroke-linecap: round; stroke-linejoin: round; }
+.tab-label { font-size: 10px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="content">
+
+    <!-- ① 首页 -->
+    <div class="page on" id="p-home">
+      <div class="home">
+        <div class="home-kicker">此刻</div>
+        <div class="home-title">一切，都可以慢慢来。</div>
+        <div class="home-entry">
+          <button class="home-btn" data-goto="chat">写下此刻</button>
+        </div>
+        <div class="home-note">
+          这里对应项目里的首页。<br>
+          正式版会显示：今天的关怀卡片、当前旅程、今日小目标、情绪摘要。
+        </div>
+      </div>
+    </div>
+
+    <!-- ② 聊天 -->
+    <div class="page" id="p-chat">
+      <div class="chat-holder">
+        <div class="chat-orb"></div>
+        <div class="chat-hint">
+          这里对应项目里的陪伴聊天。<br>
+          正式版：AI 对话、按住说话、记忆卡片。
+        </div>
+      </div>
+    </div>
+
+    <!-- ③ 收藏（洞洞板） -->
+    <div class="page" id="p-board">
+      <div class="board">
+        <div class="board-head">
+          <div class="board-kicker">收 藏</div>
+          <div class="board-title">都放在这里了。</div>
+        </div>
+        <div class="pegboard-wrap">
+          <div class="pegboard">
+            <div class="peg" data-go="mail">
+              <div class="peg-pin"></div>
+              <div class="peg-art art-envelope"><div class="ae-body"></div><div class="ae-flap"></div></div>
+              <div class="peg-label">信封</div>
+            </div>
+            <div class="peg" data-go="wall">
+              <div class="peg-pin"></div>
+              <div class="peg-art art-polaroid"><div class="ap-photo"></div></div>
+              <div class="peg-label">拍立得</div>
+            </div>
+            <div class="peg" data-go="album">
+              <div class="peg-pin"></div>
+              <div class="peg-art art-orb"><div class="ao-spark"></div></div>
+              <div class="peg-label">记忆球</div>
+            </div>
+            <div class="peg" data-go="items">
+              <div class="peg-pin"></div>
+              <div class="peg-art art-box"><div class="ab-lid"></div><div class="ab-body"></div><div class="ab-ribbon"></div></div>
+              <div class="peg-label">物品</div>
+            </div>
+          </div>
+        </div>
+        <div class="board-foot">点一件，打开看看</div>
+      </div>
+    </div>
+
+    <!-- ④ 我的 -->
+    <div class="page" id="p-me">
+      <div class="me-holder">
+        <div class="me-title">我的</div>
+        <div class="me-card">
+          <div class="me-row"><span>当前旅程</span><span>阿远</span></div>
+          <div class="me-sub">在一起两年半 · 已告别</div>
+        </div>
+        <div class="me-card">
+          <div class="me-row"><span>陪伴天数</span><span>3 天</span></div>
+          <div class="me-sub">建档 2026.12.02 — 告别 2026.12.04</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 包：信箱 -->
+    <div class="page" id="p-mail">
+      <div class="pkg-top"><button class="pkg-back" data-back>‹ 收藏</button><span class="pkg-title">信 箱</span></div>
+      <iframe class="pkg-frame" data-src="信箱.html" title="信箱"></iframe>
+    </div>
+
+    <!-- 包：照片墙 -->
+    <div class="page" id="p-wall">
+      <div class="pkg-top"><button class="pkg-back" data-back>‹ 收藏</button><span class="pkg-title">照 片 墙</span></div>
+      <iframe class="pkg-frame" data-src="照片墙.html" title="照片墙"></iframe>
+    </div>
+
+    <!-- 包：时光相册 -->
+    <div class="page" id="p-album">
+      <div class="pkg-top"><button class="pkg-back" data-back>‹ 收藏</button><span class="pkg-title">时 光 相 册</span></div>
+      <iframe class="pkg-frame" data-src="时光相册.html" title="时光相册"></iframe>
+    </div>
+
+    <!-- 物品：沿用项目的空态 -->
+    <div class="page" id="p-items">
+      <div class="pkg-top"><button class="pkg-back" data-back>‹ 收藏</button><span class="pkg-title">物 品</span></div>
+      <div class="empty-state">
+        <div class="empty-title">一些物品，装着一段故事</div>
+        <div class="empty-description">物品上传与保存将在后续阶段接入。</div>
+      </div>
+    </div>
+
+  </div>
+
+  <nav class="tabbar">
+    <button class="tab on" data-tab="home">
+      <span class="tab-icon"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg></span>
+      <span class="tab-label">首页</span>
+    </button>
+    <button class="tab" data-tab="chat">
+      <span class="tab-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></span>
+      <span class="tab-label">聊天</span>
+    </button>
+    <button class="tab" data-tab="board">
+      <span class="tab-icon"><svg viewBox="0 0 24 24"><path d="M4 8h16v12H4z"/><path d="M4 8l8-4 8 4"/><path d="M10 12h4"/></svg></span>
+      <span class="tab-label">收藏</span>
+    </button>
+    <button class="tab" data-tab="me">
+      <span class="tab-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span>
+      <span class="tab-label">我的</span>
+    </button>
+  </nav>
+</div>
+
+<script>
+const pages = {
+  home: 'p-home', chat: 'p-chat', board: 'p-board', me: 'p-me',
+  mail: 'p-mail', wall: 'p-wall', album: 'p-album', items: 'p-items'
+}
+const loaded = {}
+const tabOf = { home: 'home', chat: 'chat', board: 'board', me: 'me',
+                mail: 'board', wall: 'board', album: 'board', items: 'board' }
+
+function show(name) {
+  for (const [k, id] of Object.entries(pages)) {
+    document.getElementById(id).classList.toggle('on', k === name)
+  }
+  // 首次进入才加载，避免一开就下 45MB
+  if (!loaded[name]) {
+    const frame = document.querySelector('#p-' + name + ' .pkg-frame')
+    if (frame && !frame.src) frame.src = frame.dataset.src
+    loaded[name] = true
+  }
+  const tab = tabOf[name]
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === tab))
+}
+
+document.querySelectorAll('.peg').forEach(el => {
+  el.addEventListener('click', () => show(el.dataset.go))
+})
+document.querySelectorAll('[data-back]').forEach(el => {
+  el.addEventListener('click', () => show('board'))
+})
+document.querySelectorAll('[data-goto]').forEach(el => {
+  el.addEventListener('click', () => show(el.dataset.goto))
+})
+document.querySelectorAll('.tab').forEach(el => {
+  el.addEventListener('click', () => show(el.dataset.tab))
+})
+</script>
+</body>
+</html>

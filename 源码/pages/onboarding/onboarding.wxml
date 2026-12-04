@@ -134,6 +134,7 @@
       <text class="ob-lead ob-center-text">大约 {{total}} 个问题，十来分钟。\n可以说，也可以打字；说多说少都可以。\n聊完，我会给你写一封信。</text>
       <view class="ob-flex"></view>
       <button class="ma-pill ob-wide" hover-class="ma-pill-pressed" bindtap="beginInterview" disabled="{{busy}}">{{busy ? '正在准备…' : '我准备好了'}}</button>
+      <text class="ob-skip" bindtap="skipInterview">{{busy ? '' : '现在不想聊，直接开始'}}</text>
     </view>
 
     <!-- ⑩ 一问一答 -->

@@ -1,0 +1,32 @@
+.pegboard-wrap { margin-top: 12rpx; }
+.pegboard { position: relative; display: flex; flex-wrap: wrap; align-content: flex-start; min-height: 780rpx; padding: 30rpx 24rpx 70rpx; border-radius: 36rpx; border: 2rpx solid #B9946844; background-image: radial-gradient(circle, rgba(122,88,52,.30) 2.2rpx, transparent 3rpx), radial-gradient(circle, rgba(255,238,214,.5) 1.4rpx, transparent 2rpx), repeating-linear-gradient(96deg, rgba(133,97,58,.10) 0 5rpx, transparent 5rpx 21rpx), repeating-linear-gradient(84deg, rgba(255,232,200,.12) 0 4rpx, transparent 4rpx 26rpx), linear-gradient(155deg,#E3BF8F 0%,#D6B07C 42%,#C9A06D 100%); background-size: 27rpx 27rpx, 19rpx 19rpx, auto, auto, auto; box-shadow: inset 0 3rpx 14rpx #7A5A3366, inset 0 0 0 3rpx #F6E7CB, 0 16rpx 44rpx #8F7BA22E; }
+.peg { display: flex; flex-direction: column; align-items: center; width: 44%; }
+.peg:nth-child(1) { margin: 8rpx 0 0 8rpx; }
+.peg:nth-child(1) .peg-art { transform: rotate(-6deg); }
+.peg:nth-child(2) { margin: 64rpx 0 0 42rpx; }
+.peg:nth-child(2) .peg-art { transform: rotate(4deg); }
+.peg:nth-child(3) { margin: 66rpx 0 0 48rpx; }
+.peg:nth-child(3) .peg-art { transform: rotate(-3deg); }
+.peg:nth-child(4) { margin: 44rpx 4rpx 0 24rpx; }
+.peg:nth-child(4) .peg-art { transform: rotate(7deg); }
+.peg-pin { width: 22rpx; height: 22rpx; border-radius: 50%; margin-bottom: 18rpx; background: radial-gradient(circle at 34% 30%, #FFFFFF, #C9BCD8 58%, #9C8AAF); box-shadow: 0 4rpx 8rpx #6B4E2E77, inset 0 -2rpx 3rpx #8F7BA266; }
+.peg:active .peg-pin { transform: scale(.85); }
+.peg-art { position: relative; transition: transform .18s ease; }
+.peg:active .peg-art { transform: scale(.93) !important; }
+.peg-label { margin-top: 20rpx; font-size: 23rpx; color: #6E5233; letter-spacing: 4rpx; text-shadow: 0 1rpx 2rpx #F6E7CB; }
+/* 信封 */
+.art-envelope { width: 158rpx; height: 112rpx; filter: drop-shadow(0 10rpx 16rpx #81728F33); }
+.ae-body { position: absolute; inset: 0; border-radius: 12rpx; background: linear-gradient(150deg,#E7DFEF,#C4B4D4 60%,#B3A1C6); border: 1rpx solid #FFFFFFAA; }
+.ae-flap { position: absolute; left: 0; right: 0; top: 0; height: 58%; border-radius: 12rpx 12rpx 0 0; background: linear-gradient(165deg,#D3C6E2,#B5A3C9); clip-path: polygon(0 0, 100% 0, 50% 100%); box-shadow: inset 0 -6rpx 10rpx #81728F22; }
+/* 物品盒 */
+.art-box { width: 128rpx; height: 122rpx; filter: drop-shadow(0 10rpx 16rpx #81728F33); }
+.ab-lid { position: absolute; left: 6rpx; right: 6rpx; top: 0; height: 30rpx; border-radius: 12rpx; background: linear-gradient(150deg,#CBB9DD,#A993C0); }
+.ab-body { position: absolute; left: 0; right: 0; top: 24rpx; bottom: 0; border-radius: 14rpx; background: linear-gradient(160deg,#EFE9F6,#D4C8E4 70%,#C2B1D6); border: 1rpx solid #FFFFFFAA; }
+.ab-ribbon { position: absolute; left: 50%; top: 0; bottom: 0; width: 18rpx; transform: translateX(-50%); background: linear-gradient(180deg,#B7A2CF,#9A85B8); opacity: .85; }
+/* 拍立得 */
+.art-polaroid { width: 136rpx; padding: 12rpx 12rpx 30rpx; border-radius: 10rpx; background: #FFF; box-shadow: 0 12rpx 22rpx #81728F38, inset 0 0 0 1rpx #EFE9F4; }
+.ap-photo { position: relative; height: 118rpx; border-radius: 6rpx; overflow: hidden; background: linear-gradient(180deg,#C5C9EC 0%,#E4CFE4 52%,#F2E3EC 100%); }
+.ap-photo::after { content: ''; position: absolute; left: -12%; right: -12%; bottom: 0; height: 46%; background: linear-gradient(160deg,#A79BC2,#8E7FA8); clip-path: polygon(0 100%, 22% 34%, 44% 68%, 66% 22%, 100% 100%); }
+/* 记忆球 */
+.art-orb { width: 122rpx; height: 122rpx; border-radius: 50%; background: radial-gradient(circle at 31% 24%, #FDFDFFDD 0, transparent 34%), radial-gradient(ellipse at 66% 72%, #F2DEEE, transparent 58%), linear-gradient(145deg,#B9C4EE,#DED4F4 55%,#BAC9EE); border: 3rpx solid #FFFFFFE6; box-shadow: 0 12rpx 24rpx #B6A0CE44, inset 0 0 12rpx #FFFFFFCC; }
+.ao-spark { position: absolute; width: 12rpx; height: 12rpx; top: 34rpx; left: 32rpx; background: #FFFFFFE0; transform: rotate(45deg); box-shadow: 3
