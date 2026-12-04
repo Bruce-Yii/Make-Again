@@ -19,7 +19,7 @@ const isH5 = typeof config.isH5 === 'function' ? config.isH5 : () => false
 const TARGET_RATE = 16000
 const MAX_SECONDS = 60
 // 手指上移超过这个比例（相对屏幕高度）才算「想取消」
-const CANCEL_RATIO = 0.12
+const CANCEL_RATIO = 0.25
 // 小于这个位移（px）当作手抖，完全忽略
 const JITTER_PX = 8
 
@@ -208,23 +208,11 @@ function webHoldRecorder(handlers) {
         h.onError && h.onError(denied ? '没有拿到麦克风权限，可以在浏览器设置里允许后再试，也可以直接打字' : '这个浏览器暂时录不了音，可以打字告诉我')
       })
     },
-    // 手指移动：只更新「松手要不要丢弃」，录音继续，绝不中断
-    move(event) {
-      if (!holding) return
-      // 兼容两种事件：TouchEvent 带 touches，PointerEvent 直接用 clientX/Y
-      const touch = (event && event.touches && event.touches[0]) || (event && typeof event.clientY === 'number' ? event : null)
-      if (!touch) return
-      const dx = Math.abs(touch.clientX - startX)
-      const dy = touch.clientY - startY
-      // 手抖范围内忽略——但已经在取消态时要允许恢复，所以只在「本来就没取消」时才提前返回
-      if (!cancelIntent && dx < JITTER_PX && Math.abs(dy) < JITTER_PX) return
-      const threshold = (window.innerHeight || 800) * CANCEL_RATIO
-      const next = dy < -threshold
-      if (next !== cancelIntent) {
-        cancelIntent = next
-        state({ recording, seconds, canceling: cancelIntent })
-      }
-    },
+    // 手指移动：什么都不做。
+    // 曾经做过「上滑取消」，但用户按住说话时手滑出去是常事，
+    // 逼人「挪回来」反而添堵。现在滑到哪都不影响，松手就发送；
+    // 真不想发，录完有试听和「重新录制」可以退。
+    move() {},
     release() {
       holding = false
       if (recording) { stop() } else { capture.abort(); state({ preparing: false }) }
@@ -350,3 +338,4 @@ function nativeHoldRecorder(handlers) {
 }
 
 module.exports = { holdRecorder, prewarm }
+

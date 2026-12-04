@@ -333,18 +333,9 @@ Page({
       }
     })
   },
-  moveRecording(event) {
-    if (!this._holding || !event.touches || !event.touches[0]) return
-    // 手抖范围内完全忽略，避免轻微移动就跳到取消态
-    const touch = event.touches[0]
-    const dx = Math.abs(touch.clientX - (this._touchX || 0))
-    const dy = this._touchY - touch.clientY
-    if (dx < 8 && Math.abs(dy) < 8) return
-    // 阈值按屏幕高度算，不按按钮半径——滑出按钮不算取消
-    const threshold = Math.max(80, (this._windowHeight || 800) * 0.12)
-    const next = dy > threshold
-    if (next !== this.data.cancelRecording) this.setData({ cancelRecording: next })
-  },
+  // 手指移动不做任何判断：滑到哪都不影响录音，松手就发送。
+  // 之前「上滑取消」要求手指保持在按钮上，手一滑就中断，体验很差。
+  moveRecording() {},
   finishRecording() {
     this._holding = false
     this._recordRequest = (this._recordRequest || 0) + 1
@@ -384,4 +375,6 @@ Page({
   },
   stopPlayback() { if (this._audio) this._audio.stop(); this.setData({ playingId: '' }) }
 })
+
+
 

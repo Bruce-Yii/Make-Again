@@ -60,6 +60,19 @@
   .ma-preview-image button:first-child { grid-column: 1 / -1; justify-self: end; }
   .ma-preview-image img { width: 100%; max-height: 710px; object-fit: contain; }
   /* EMBEDDED_STYLES */
+  /* ↑ 上面的嵌入式样式里，app.wxss 把 --ma-serif 定义成
+     'Songti SC', 'STSong', 'Noto Serif SC', 'Source Han Serif SC', serif
+     —— 全是 iOS / 桌面字体，安卓一个都没有。回退到通用 serif 后，
+     中文标点「，」「。」会被西文字体渲染成又小又细的「,」「.」，
+     看起来就是「一个小数点和一个逗号」。
+     下面这组覆盖必须放在 EMBEDDED_STYLES 之后才生效。 */
+  .ma-phone {
+    --ma-serif: 'Songti SC', 'STSong',
+                'Noto Serif CJK SC', 'Noto Serif SC', 'Source Han Serif SC',
+                'Source Han Serif CN', 'Source Han Serif',
+                'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC',
+                'Source Han Sans CN', 'Droid Sans Fallback', 'SimSun', serif;
+  }
 </style>
 </head>
 <body>

@@ -109,10 +109,11 @@ test('releasing before microphone authorization prevents late recording, includi
   assert.equal(session.intervals.size, 0)
 })
 test('slide cancellation, interruptions and leaving discard recordings instead of sending them', () => {
-  for (const action of ['slide', 'interrupt', 'leave']) {
+  // 手指滑出按钮不再取消录音（2026-12-04 起）：滑到哪都继续录，松手就发送。
+  // 只有系统中断（来电、切后台）和离开页面才丢弃。
+  for (const action of ['interrupt', 'leave']) {
     const session = loadPage()
     session.page.startRecording({ touches: [{ clientY: 500 }] }); session.authorize()
-    if (action === 'slide') { session.page.moveRecording({ touches: [{ clientY: 400 }] }); session.page.finishRecording() }
     if (action === 'interrupt') session.callbacks.interrupt()
     if (action === 'leave') session.page.leave()
     session.stopResult({ tempFilePath: 'temp', duration: 3000 })
@@ -120,6 +121,15 @@ test('slide cancellation, interruptions and leaving discard recordings instead o
     assert.equal(session.submissions.length, 0)
     assert.equal(session.intervals.size, 0)
   }
+
+  // 滑动不再影响录音：滑出去照样进入待发送
+  const session = loadPage()
+  session.page.startRecording({ touches: [{ clientY: 500 }] }); session.authorize()
+  session.page.moveRecording({ touches: [{ clientY: 400 }] })
+  session.page.finishRecording()
+  session.stopResult({ tempFilePath: 'temp', duration: 3000 })
+  assert.ok(session.page.data.pendingAudio, 'slide should keep the recording')
+  assert.equal(session.page.data.cancelRecording, false)
 })
 test('voice send failure keeps the saved audio for retry without saving or submitting twice', async () => {
   const tick = () => new Promise(resolve => setTimeout(resolve, 0))

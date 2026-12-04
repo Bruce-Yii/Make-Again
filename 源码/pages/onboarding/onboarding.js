@@ -25,7 +25,7 @@ const COMFORT = {
 const BREATHS = 3
 // 进度条四段：认识你 / 想念的人 / 聊一聊 / 一封信
 const PHASE = { profile: 0, loss: 1, comfort: 1, subject: 1, promise: 2, question: 2, report: 3 }
-const SERVER_SCREEN = { profile: 'profile', loss: 'loss', subject: 'subject', intro: 'intro', question: 'question', report: 'report' }
+const SERVER_SCREEN = { profile: 'profile', nickname: 'profile', loss: 'loss', who: 'loss', type: 'loss', subject: 'subject', intro: 'intro', question: 'question', report: 'report' }
 
 Page({
   data: {
@@ -61,7 +61,9 @@ Page({
         // 已经认识过（新的旅程，或上次刚填完名字）：不再问头像名字。
         let archiveCount = 0
         try { archiveCount = ((await service.listArchives()) || []).length } catch (_) {}
-        this.go('welcome', { returning: true, archiveCount })
+        // 把断点也带上，welcomeNext 才能判断是「重选想念谁」还是「接着上次的填」
+        // ob.stage 是后端算出来的真实断点：nickname / who / type / subject / interview / report
+        this.go('welcome', { returning: true, archiveCount, resumeStep: ob.stage || '' })
       } else this.go('resume', { resumeStep: ob.step })
     } catch (error) { this.setData({ loading: false, error: error.message || '暂时没能连上，请稍后再试。' }) }
   },
@@ -128,7 +130,19 @@ Page({
   },
 
   // ① 你来了 → ② 主创的信
-  welcomeNext() { this.go(this.data.returning ? 'loss' : 'letter') },
+  // 「又见面了」有两种情况，不能都当成从头开始：
+  //   a) 上一段已归档、开始新旅程 → 要重选想念谁
+  //   b) 同一段没做完就退出 → 已经填过的不该再问一遍，直接回到断点
+  welcomeNext() {
+    if (!this.data.returning) return this.go('letter')
+    const resumeStep = this.data.resumeStep
+    // 情况 b：后端已经知道断在哪一步（subject/question/report），直接跳回去
+    if (resumeStep && SERVER_SCREEN[resumeStep]) return this.go(SERVER_SCREEN[resumeStep])
+    // 已经选过想念谁、也填过名字 → 直接进访谈
+    if (this.data.lossType && this.data.subject) return this.go('question')
+    if (this.data.lossType) return this.go('subject')
+    this.go('loss')
+  },
   openArchive() { wx.navigateTo({ url: '/pages/archive/archive' }) },
   letterBegin() { try { service.markLetterRead() } catch (_) {} this.go('profile') },
 
