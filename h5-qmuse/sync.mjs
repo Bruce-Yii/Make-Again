@@ -1,5 +1,5 @@
 // 把上游构建产物同步进 public/，保证只有一份真源：
-//   源码/Make-Again-H5.html  →  h5-qmuse/public/make-again.html
+//   源码/Make-Again-H5.html  →  h5-qmuse/src/assets/make-again.html
 //
 // 放 public/ 而不是 src/assets/ 的原因：
 //   6MB 的 HTML 如果用 `?raw` 内联进主 chunk，产物体积会触发平台的移动安全扫描拒绝，
@@ -18,7 +18,7 @@ import { createHash } from 'node:crypto'
 const here = dirname(fileURLToPath(import.meta.url))
 const source = resolve(here, '../源码/Make-Again-H5.html')
 // 平台的静态资源约定是 public/assets/...，页面用 /assets/... 引用
-const targetDir = resolve(here, 'public', 'assets')
+const targetDir = resolve(here, 'src', 'assets')
 const target = resolve(targetDir, 'make-again.html')
 
 if (!existsSync(source)) {
@@ -31,8 +31,10 @@ mkdirSync(targetDir, { recursive: true })
 const digest = file => createHash('sha256').update(readFileSync(file)).digest('hex')
 
 if (existsSync(target) && digest(target) === digest(source)) {
-  console.log('public/make-again.html 已是最新')
+  console.log('src/assets/make-again.html 已是最新')
 } else {
   copyFileSync(source, target)
-  console.log('已同步 public/make-again.html（' + Math.round(statSync(target).size / 1024) + ' KB）')
+  console.log('已同步 src/assets/make-again.html（' + Math.round(statSync(target).size / 1024) + ' KB）')
 }
+
+

@@ -1,12 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import appHtml from "@/assets/make-again.html?raw";
 
-// 作品本体是 源码 目录构建出的单文件 H5（sync.mjs 同步成 public/make-again.html）。
-//
-// 为什么不用 `?raw` 内联：
-//   6MB 的 HTML 内联进主 chunk 后，产物体积会让平台的移动安全扫描拒绝整包，
-//   表现为发布单显示 DEPLOYED 但静态资源 404，线上永远是旧版本。
-//   改成运行时 fetch，主 chunk 保持 400KB 级别，内容照旧完整。
+// 作品本体是 源码 目录构建出的单文件 H5（sync.mjs 同步成 src/assets/make-again.html）。
+// 用 srcDoc 承载：不依赖平台额外提供静态文件，也避免打包器解析 WXML 里的 `<`。
 //
 // 两种数据模式：
 //   默认          真后端（已为 QMuse 域名放开 CORS）
@@ -18,6 +15,10 @@ const apiBase = params.get("api") || "https://makeagain.edsionc.top/api";
 const injectScript = demoMode
   ? `<script>window.__MA_DEMO__=true</script>`
   : `<script>window.__MA_API_OVERRIDE__=${JSON.stringify(apiBase)}</script>`;
+
+const html = appHtml.includes("<body>")
+  ? appHtml.replace("<body>", `<body>${injectScript}`)
+  : injectScript + appHtml;
 
 // 测试密码：默认不开启（评委直接可看）。需要内部锁时用 /?lock=1 打开。
 // 说明：这是页面级软门槛，源码可读，只用于挡住随手点开的访问，不是安全边界。
@@ -31,28 +32,6 @@ function MakeAgain() {
   const [unlocked, setUnlocked] = useState(!lockEnabled);
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
-  // 作品 HTML 在运行时取，不内联进主包（见文件顶部说明）
-  const [html, setHtml] = useState<string | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    fetch("/assets/make-again.html")
-      .then((res) => (res.ok ? res.text() : Promise.reject(new Error(String(res.status)))))
-      .then((text) => {
-        if (!alive) return;
-        setHtml(
-          text.includes("<body>")
-            ? text.replace("<body>", `<body>${injectScript}`)
-            : injectScript + text,
-        );
-      })
-      .catch(() => {
-        if (alive) setHtml(injectScript + "<p style=\"font:14px sans-serif;padding:40px\">作品加载失败，请刷新重试。</p>");
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   // 平台在右下角固定挂了一个浮标，正好压住聊天页的发送键。
   // 它自带关闭按钮，这里替用户点掉；6 秒后还在就直接移除节点。
@@ -159,25 +138,6 @@ function MakeAgain() {
             进入
           </button>
         </form>
-      </div>
-    );
-  }
-
-  if (!html) {
-    return (
-      <div
-        style={{
-          position: "fixed",
-          inset: 0,
-          display: "grid",
-          placeItems: "center",
-          background: "#F8FAFF",
-          color: "#8A8098",
-          font: "13px -apple-system, 'PingFang SC', sans-serif",
-          letterSpacing: ".2em",
-        }}
-      >
-        正在打开…
       </div>
     );
   }
