@@ -162,9 +162,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   reloads.length = 0
   if (tab) {
     await tap(tab.x, tab.y)
-    // 等打字动画结束
+    // 等打字动画结束。setBar 是在 typeIn 之后调的，但 busy 要等整封信打完才释放；
+    // bar 一出现就点会撞上 if(busy) return。
     let ok = false
-    for (let i = 1; i <= 14; i++) {
+    for (let i = 1; i <= 20; i++) {
       await sleep(2000)
       s = await S()
       if (i % 3 === 0) L('  t=' + (i * 2) + 's readOn=' + s.readOn + ' paper=' + s.paper + ' 字数=' + s.bodyLen + ' bar=' + JSON.stringify(s.bar.replace(/\n/g, '/')))
@@ -172,6 +173,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
     }
     check('信纸展开 + bar 出现「收起/回信」', ok, 'bar=' + s.bar.replace(/\n/g, '/') + ' 字数=' + s.bodyLen)
     check('撕开全程不重载', reloads.length === 0, reloads.join('|') || '无')
+    // busy 锁要等 typeIn 完全跑完（56 字约 16 秒）才释放，多等一会
+    await sleep(6000)
   }
   await shot('06-paper')
 
@@ -195,7 +198,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   if (closeBtn) {
     check('「收起」没被遮挡', closeBtn.hitOk, '命中 ' + closeBtn.hit)
     await tap(closeBtn.x, closeBtn.y)
-    await sleep(3500)
+    // 收起动画（hideRead 的 paper 淡出 280ms + RBG 340ms + renderPile）要 2 秒多
+    await sleep(6000)
     s = await S()
     check('点「收起」回到信封堆', !s.readOn && s.stackOn, 'readOn=' + s.readOn + ' stackOn=' + s.stackOn)
   }
@@ -220,7 +224,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   if (back && !back.hidden) {
     check('「返回」没被遮挡', back.hitOk, '命中 ' + back.hit)
     await tap(back.x, back.y)
-    await sleep(4000)
+    // closeStack：信封飞回邮筒 + 关门，要 3 秒多
+    await sleep(7000)
     s = await S()
     check('顶栏返回回邮筒', !s.stackOn, 'stackOn=' + s.stackOn)
   }
