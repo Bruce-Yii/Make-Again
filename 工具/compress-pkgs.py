@@ -10,8 +10,8 @@ import io
 from PIL import Image
 
 BASE = r"D:\12412\作品库\Make Again\本地原型"
-MAX_SIDE = 200
-QUALITY = 30
+MAX_SIDE = 160
+QUALITY = 26
 SKIP_UNDER = 8 * 1024
 
 
@@ -76,5 +76,6 @@ for name in ("pkg-mailbox.html", "pkg-wall.html", "pkg-album.html"):
 total = sum(os.path.getsize(os.path.join(BASE, f)) for f in
             ("pkg-mailbox.html", "pkg-wall.html", "pkg-album.html") if os.path.exists(os.path.join(BASE, f)))
 print(f"\n三个包合计: {total//1024//1024}MB")
+
 
 

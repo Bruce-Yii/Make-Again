@@ -58,32 +58,6 @@
 @media (prefers-reduced-motion: reduce) { .mp-sheet, .mp-paper { animation: none; } }
 
 /* 做成纪念礼物：信纸最下面的一行入口，不抢上面的内容 */
-/* 做成纪念礼物：放在信纸下面。
-   注意 margin 用的是左右 28rpx（和 .mp 的 padding 对齐），
-   不要写成 auto，否则在 scroll-view 里宽度会算成 0。 */
-.mp-gift {
-  display: flex; align-items: center; gap: 20rpx;
-  box-sizing: border-box;
-  margin: 24rpx 28rpx 8rpx;
-  padding: 30rpx 34rpx;
-  min-height: 120rpx;
-  border-radius: 14rpx;
-  background: #FBF8F3;
-  box-shadow: inset 0 2rpx 0 rgba(255,255,255,.9), 0 10rpx 28rpx rgba(60,40,90,.10);
-}
-.mp-gift:active { opacity: .7; transform: scale(.99); }
-.mp-gift-main { flex: 1; min-width: 0; }
-.mp-gift-title {
-  display: block;
-  font-family: 'Songti SC', 'STSong', serif;
-  font-size: 32rpx; font-weight: 600; letter-spacing: 2rpx;
-  color: #2B2733;
-}
-.mp-gift-desc {
-  display: block; margin-top: 8rpx;
-  font-size: 24rpx; line-height: 1.6;
-  color: rgba(43,39,51,.55);
-}
-.mp-gift-arrow { flex: none; font-size: 40rpx; color: rgba(107,90,142,.5); }
+
 
 

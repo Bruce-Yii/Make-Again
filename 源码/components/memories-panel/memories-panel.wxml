@@ -65,14 +65,7 @@
   </view>
   <view class="mp-tail"></view>
 
-  <!-- 做成纪念礼物：把这几个月的回忆整理成能带走的东西 -->
-  <view class="mp-gift" bindtap="makeGift">
-    <view class="mp-gift-main">
-      <text class="mp-gift-title">做成纪念礼物</text>
-      <text class="mp-gift-desc">把这段日子整理成一份能带走的纪念</text>
-    </view>
-    <text class="mp-gift-arrow">›</text>
-  </view>
+  
 
   <ma-sheet show="{{!!reading}}" tall bind:close="closeLetter">
     <view wx:if="{{reading}}" class="mp-paper">
@@ -85,3 +78,4 @@
     </view>
   </ma-sheet>
 </view>
+
