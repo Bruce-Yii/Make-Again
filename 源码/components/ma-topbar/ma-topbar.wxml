@@ -11,9 +11,7 @@
         <view class="tb-seg-item {{active === 'chat' ? 'is-on' : ''}}" role="tab" data-key="chat" bindtap="onSwitch">陪伴</view>
         <view class="tb-seg-item {{active === 'memories' ? 'is-on' : ''}}" role="tab" data-key="memories" bindtap="onSwitch">回忆</view>
       </view>
-      <button class="tb-collect" hover-class="tb-pressed" bindtap="onCollect" aria-label="收藏">
-        <t-icon name="folder" size="40rpx"/>
-      </button>
+      <view class="tb-round-space"></view>
     </block>
     <block wx:elif="{{mode === 'back'}}">
       <button class="tb-round" hover-class="tb-pressed" bindtap="onBack" aria-label="返回"><t-icon name="chevron-left" size="44rpx"/></button>

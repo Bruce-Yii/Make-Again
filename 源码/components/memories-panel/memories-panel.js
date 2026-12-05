@@ -25,6 +25,9 @@ Component({
   data: { loading: true, error: '', subject: '', story: [], storyAll: false, storyCount: 0, weeks: [], inboxCount: 0, outboxCount: 0, inboxShown: [], outboxShown: [], inboxAll: false, outboxAll: false, LETTER_PREVIEW, gallery: [], reading: null },
   lifetimes: { attached() { this.load() } },
   methods: {
+    // 做成纪念礼物：进收藏页（透明文件夹，四类内容）
+    makeGift() { wx.navigateTo({ url: '/pages/shelf/shelf' }) },
+
     async load() {
       try {
         const m = await service.getMemories()
@@ -90,3 +93,4 @@ Component({
     addItem() { this.triggerEvent('additem') }
   }
 })
+

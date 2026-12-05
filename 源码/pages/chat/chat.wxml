@@ -1,5 +1,5 @@
 <view class="chat-screen" style="height: max(180px, calc(100vh - {{keyboardHeight}}px));">
-  <ma-topbar mode="main" active="{{pane}}" avatar="{{me.avatar}}" bind:switch="switchPane" bind:me="openMe" bind:collect="openCollection"/>
+  <ma-topbar mode="main" active="{{pane}}" avatar="{{me.avatar}}" bind:switch="switchPane" bind:me="openMe"/>
   <view wx:if="{{error}}" class="error chat-error"><text>{{error}}</text><button class="chat-text-button" bindtap="retry">重试</button></view>
   <block wx:if="{{ready}}">
     
@@ -60,6 +60,7 @@
   </block>
   <ma-sheet show="{{showMe}}" tall bind:close="closeMe"><me-panel stamp="{{meStamp}}" bind:changed="meChanged" bind:close="closeMe"/></ma-sheet>
 </view>
+
 
 
 
