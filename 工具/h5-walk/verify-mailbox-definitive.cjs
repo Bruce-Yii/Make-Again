@@ -183,10 +183,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
     const b = [...d.querySelectorAll('#bar .pill, #bar button')].find((x) => /收起/.test(x.textContent || ''))
     if (!b) return null
     const r = b.getBoundingClientRect()
-    return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2), text: b.textContent }
+    // 命中测试：确认没被信封堆挡住
+    const at = d.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+    return {
+      x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2), text: b.textContent,
+      hitOk: at === b || b.contains(at),
+      hit: at ? (at.id || at.className || at.tagName) : null
+    }
   }) : null
   L('  收起按钮: ' + JSON.stringify(closeBtn))
   if (closeBtn) {
+    check('「收起」没被遮挡', closeBtn.hitOk, '命中 ' + closeBtn.hit)
     await tap(closeBtn.x, closeBtn.y)
     await sleep(3500)
     s = await S()
@@ -202,9 +209,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
     const b = d.querySelector('#back')
     if (!b || b.classList.contains('hide')) return { hidden: true }
     const r = b.getBoundingClientRect()
-    return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }
+    const at = d.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+    return {
+      x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2),
+      hitOk: at === b || b.contains(at),
+      hit: at ? (at.id || at.className || at.tagName) : null
+    }
   }) : null
+  L('  返回按钮: ' + JSON.stringify(back))
   if (back && !back.hidden) {
+    check('「返回」没被遮挡', back.hitOk, '命中 ' + back.hit)
     await tap(back.x, back.y)
     await sleep(4000)
     s = await S()
