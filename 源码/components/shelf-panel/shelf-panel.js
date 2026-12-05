@@ -87,6 +87,45 @@ const ALBUM_TONE_FIX = `
   #shelf .floor { background: linear-gradient(180deg, rgba(221,211,236,.55), rgba(206,195,226,.85)) !important; }
 `
 
+// 信箱撕封条：只保留「点一下撕开」，去掉拖拽。
+//
+// 原因：QMuse 运行时把 iframe 内的快速横向触摸拖拽判定成平台手势，
+// 会在 touchMove 过程中打印
+//   [QMuseRender] Blocked AlipayJSBridge JSAPI: handleLoggingAction
+// 然后把整个页面（含 QMuse 壳自己的 srcdoc iframe）卸载重建。
+// 实测：鼠标拖拽不触发、点一下不触发、触摸拖拽必触发。
+//
+// 包里 tear() 原本是「拖着小贴纸往左撕，或者点一下自动撕开」，
+// 两种都在。点一下那条路是安全的，所以这里把拖拽入口关掉，
+// 只留点击，并把提示文案从「沿虚线撕开」改成「轻点撕开」，
+// 不让用户去拖。
+//
+// 撕拉条的拖拽监听绑在 .strip 和 .tab 上（pointerdown/move/up），
+// 在捕获阶段拦掉 pointermove 就断掉了拖拽；click 仍会冒到 .ev 上，
+// 触发包自己的自动撕开。
+const MAILBOX_TEAR_FIX = `
+  .strip, .tab { touch-action: none; }
+`
+const MAILBOX_TEAR_JS = `
+  (function () {
+    // 拦掉撕拉条上的拖拽（pointermove），保留 click 自动撕开
+    var block = function (e) {
+      if (e.type === 'pointermove') { e.stopImmediatePropagation(); }
+    };
+    document.addEventListener('pointermove', block, true);
+    // 提示文案：原来说「沿虚线撕开」是在教用户拖拽
+    var fix = function () {
+      var t = document.querySelector('.tip, .tiptext, [class*=tip]');
+      if (t && /撕\\s*开/.test(t.textContent || '')) {
+        t.textContent = '轻 点 撕 开';
+      }
+    };
+    fix();
+    setTimeout(fix, 400);
+    setTimeout(fix, 1200);
+  })();
+`
+
 let shellStyleInjected = false
 function ensureShellStyle() {
   if (shellStyleInjected || typeof document === 'undefined') return
@@ -100,8 +139,16 @@ function ensureShellStyle() {
 function injectInto(doc, pkg) {
   const style = doc.createElement('style')
   style.id = 'maPkgPatch'
-  style.textContent = PKG_PATCH + PKG_TOP_FIX + (pkg === 'album' ? ALBUM_TONE_FIX : '')
+  style.textContent = PKG_PATCH + PKG_TOP_FIX
+    + (pkg === 'album' ? ALBUM_TONE_FIX : '')
+    + (pkg === 'mailbox' ? MAILBOX_TEAR_FIX : '')
   doc.head.appendChild(style)
+
+  if (pkg === 'mailbox') {
+    const script = doc.createElement('script')
+    script.textContent = MAILBOX_TEAR_JS
+    doc.body.appendChild(script)
+  }
 }
 
 // 注意：这里不要给包桥接 localStorage。
