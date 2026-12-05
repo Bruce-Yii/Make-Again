@@ -111,17 +111,22 @@ const ALBUM_TONE_FIX = `
 //
 // 文案用 MutationObserver 改：tip() 是在撕封条之前才建的，
 // 定时器会跑在它前面，改不到。
-// 信箱的读信层底部有「收起 / 回信」两个按钮（#bar，y≈723）。
-// 信封堆 #stack 的 z-index 是 20、#read 是 40，但 #pile 里每封信的
-// z-index 是 96–100，比 #read 高——信封堆一开，「收起」就被最上面那封
-// 信盖住，点不到（实测 elementFromPoint 命中 #pile 而不是按钮）。
-// JS click() 有效，说明功能没坏，纯粹是被遮挡。
-// 把读信层抬到信封之上即可。
+// 信箱的读信层底部有「收起 / 回信」两个按钮（#bar）。
+//
+// 遮挡链：#bar 是 #read 的子元素，.bar 的 z-index:80 只在 #read 的层叠
+// 上下文里生效；而 #read 自己 z-index:40，#stack 是 20，但 #pile 里每封信
+// 的 z-index 是 96–100——信封堆一开，「收起」就被最上面那封信盖住。
+// 实测 elementFromPoint 命中 #pile 而不是按钮；JS click() 有效，
+// 说明功能没坏，纯粹是被遮挡。
+//
+// 修法：把 #read 抬到信封之上（120），#bar 跟着到 121。
+// 试过只抬 #bar 不动 #read——无效，子元素出不了父级的层叠上下文。
+// 也试过抬 #read 到 120 的同时给 #bar 加 position:relative——
+// bar 的 y 会变成 -10，因为包的布局是靠 absolute 定位算的。
+// 所以只改 z-index，不碰 position / inset / height。
 const MAILBOX_TEAR_FIX = `
   .strip, .tab { touch-action: none; }
   #read { z-index: 120 !important; }
-  #read.on { z-index: 120 !important; }
-  #bar { position: relative; z-index: 121; }
 `
 const MAILBOX_TEAR_JS = `
   (function () {
