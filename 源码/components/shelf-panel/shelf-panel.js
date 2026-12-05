@@ -3,16 +3,18 @@
 // 内容来自最新包的 folder-app.html——纯收藏界面，
 // 没有小程序外壳（没有首页/聊天/我的 tab，没有状态栏）。
 //
-// 点开卡片会进入对应的包：
+// 点开卡片进入对应的包：
 //   信件 → 信箱    物品 → 照片墙
 //   照片 → 照片墙  记忆 → 时光相册
 //
-// 三个包各自是完整应用，用 iframe 承载，各跑各的 document。
+// 三个包放在 public/ 下（构建后到 dist/ 根），iframe 用 src 按需加载。
+// 不内联进主 chunk：三个包合计 10MB，内联会让主 chunk 涨到 29MB，超出发布预算。
 const html = require('./page')
+
 const PKG = {
-  mailbox: require('./pkg-mailbox'),
-  wall: require('./pkg-wall'),
-  album: require('./pkg-album')
+  mailbox: 'pkg-mailbox.html',
+  wall: 'pkg-wall.html',
+  album: 'pkg-album.html'
 }
 const TITLE = { mailbox: '信 箱', wall: '照 片 墙', album: '时 光 相 册' }
 
@@ -42,15 +44,13 @@ Component({
       this._host = host
 
       // 收藏页里点卡片时会调 parent.maOpenPkg(pkg, idx)
-      // 它跑在 iframe 里，parent 就是当前 window
       window.maOpenPkg = (pkg, idx) => this.openPkg(pkg, idx)
       window.maClosePkg = () => this.closePkg()
     },
 
-    // 全屏打开某个包
-    openPkg(pkg, idx) {
-      const content = PKG[pkg]
-      if (!content) return
+    openPkg(pkg) {
+      const file = PKG[pkg]
+      if (!file) return
 
       let layer = this._layer
       if (!layer) {
@@ -72,26 +72,20 @@ Component({
       }
 
       layer.querySelector('#maPkgTitle').textContent = TITLE[pkg] || ''
-      layer.style.display = 'flex'
-
       const frame = layer.querySelector('#maPkgFrame')
-      const doc = frame.contentWindow.document
-      doc.open()
-      doc.write(content)
-      doc.close()
+      frame.src = 'about:blank'
+      setTimeout(() => {
+        frame.src = file
+        layer.style.display = 'flex'
+      }, 30)
     },
 
     closePkg() {
       const layer = this._layer
       if (!layer) return
-      layer.style.display = 'none'
       const frame = layer.querySelector('#maPkgFrame')
-      if (frame) {
-        const doc = frame.contentWindow.document
-        doc.open()
-        doc.write('')
-        doc.close()
-      }
+      if (frame) frame.src = 'about:blank'
+      layer.style.display = 'none'
     },
 
     unmount() {
