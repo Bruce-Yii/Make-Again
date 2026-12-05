@@ -104,43 +104,11 @@ function injectInto(doc, pkg) {
   doc.head.appendChild(style)
 }
 
-// 三个包各自用 localStorage 存数据。iframe 是 about:blank（doc.write），
-// 拿不到外层 origin 的存储，会一直读空。这里把外层存储桥接进去。
-function bridgeStorage(doc) {
-  const w = doc.defaultView
-  if (!w || !w.localStorage) return
-  const prefix = '__maPkg:' + (doc.title || 'pkg') + ':'
-  try {
-    const real = w.localStorage
-    const shim = {
-      getItem(k) {
-        try { const v = window.localStorage.getItem(prefix + k); if (v !== null) return v } catch (_) {}
-        try { return real.getItem(k) } catch (_) { return null }
-      },
-      setItem(k, v) {
-        try { window.localStorage.setItem(prefix + k, String(v)) } catch (_) {}
-        try { real.setItem(k, String(v)) } catch (_) {}
-      },
-      removeItem(k) {
-        try { window.localStorage.removeItem(prefix + k) } catch (_) {}
-        try { real.removeItem(k) } catch (_) {}
-      },
-      clear() {
-        try {
-          Object.keys(window.localStorage).forEach((key) => {
-            if (key.indexOf(prefix) === 0) window.localStorage.removeItem(key)
-          })
-        } catch (_) {}
-        try { real.clear() } catch (_) {}
-      },
-      key(i) {
-        try { return real.key(i) } catch (_) { return null }
-      },
-      get length() { try { return real.length } catch (_) { return 0 } }
-    }
-    Object.defineProperty(w, 'localStorage', { value: shim, configurable: true })
-  } catch (_) {}
-}
+// 注意：这里不要给包桥接 localStorage。
+// 包跑在无 src 的 iframe（about:blank）里，它继承父页面的 origin，
+// frame.contentWindow.localStorage 本来就是同一个存储，直接可用。
+// 之前加过一层 shim 把包的数据写进外层 window.localStorage，
+// QMuse 运行时监听到存储变化会整页重载——用户撕封条时整个应用被刷掉。
 
 Component({
   lifetimes: {
@@ -213,7 +181,6 @@ Component({
       doc.close()
 
       injectInto(doc, pkg)
-      bridgeStorage(doc)
 
       // 跳到具体那一项。三个包都在启动时挂了自己的全局入口，
       // 这里在文档写完后调用；找不到入口就停在包首页，不报错。
