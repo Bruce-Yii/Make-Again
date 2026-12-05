@@ -57,7 +57,7 @@
 @keyframes mp-unfold { from { opacity: 0; transform: scaleY(.9) translateY(-20rpx); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .mp-sheet, .mp-paper { animation: none; } }
 
-/* 做成纪念礼物：信纸最下面的一行入口，不抢上面的内容 */
+
 
 
 
