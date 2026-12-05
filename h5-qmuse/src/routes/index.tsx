@@ -14,7 +14,7 @@ const demoMode = params.get("demo") === "1";
 
 // 发布标记。改这个值能让 qmuse import 认出新版本。
 // 它同时会出现在页面 title 上，方便确认线上跑的是哪一版。
-const BUILD_TAG = "2026-12-05-礼物入口b";
+const BUILD_TAG = "2026-12-05-三页签";
 const apiBase = params.get("api") || "https://makeagain.edsionc.top/api";
 const injectScript = demoMode
   ? `<script>window.__MA_DEMO__=true</script>`
@@ -163,6 +163,7 @@ function MakeAgain() {
     />
   );
 }
+
 
 
 
