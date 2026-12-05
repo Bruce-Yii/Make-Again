@@ -20,8 +20,8 @@ from PIL import Image
 SRC = r"D:\12412\作品库\Make Again\本地原型\pkgs-backup\pkg-mailbox.html"
 DST = r"D:\12412\作品库\Make Again\源码\components\shelf-panel\pkg-mailbox.js"
 
-MAX_SIDE = 260
-QUALITY = 45
+MAX_SIDE = 220
+QUALITY = 42
 SKIP_UNDER = 4 * 1024
 
 
