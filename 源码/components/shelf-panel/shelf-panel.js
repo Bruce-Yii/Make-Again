@@ -21,27 +21,41 @@ const PKG = {
 }
 const TITLE = { mailbox: '信 箱', wall: '照 片 墙', album: '时 光 相 册' }
 
-// 统一外壳样式。三个包各自带 #app{border-radius:40px;box-shadow} 的手机外框，
-// 还有照片墙的底部「聊天/收藏/我的」tab —— 那是小程序预览壳的残留，
-// 嵌进来会变成「应用里又套一个应用」。这里统一盖掉。
+// 统一外壳样式。
+//
+// 配色取自收藏页自己：文件夹是 #DDD3EC→#C4B8DB 的淡紫，面板是
+// rgba(250,247,255,.86)，文字 #4F4260 / #8D7D9A。三个包的底色原本是
+// #D9D2DF 灰紫，色相一致但更灰更暗；这里把包的底色统一到收藏页的淡紫，
+// 让「点进去」不换世界。
+//
+// 三个包各自带 #app{border-radius:40px;box-shadow} 的手机外框，还有照片墙的
+// 底部「聊天/收藏/我的」tab —— 那是小程序预览壳的残留，嵌进来会变成
+// 「应用里又套一个应用」。统一盖掉。
+const TONE = {
+  bg: '#F4F1FA',        // 包内容区底色：收藏页淡紫再提亮一点，承托纸感内容
+  bar: 'rgba(250,247,255,.94)',
+  ink: '#4F4260',
+  ink2: '#8D7D9A',
+  line: 'rgba(79,66,96,.10)'
+}
+
 const SHELL_CSS = `
   #maPkgLayer { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column;
-    background: #EDF1F9; font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; }
+    background: ${TONE.bg}; font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; }
   #maPkgBar { flex: none; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px;
-    background: rgba(237,241,249,.96); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    border-bottom: 1px solid rgba(31,28,39,.06); }
-  #maPkgBack { border: 0; border-radius: 999px; background: rgba(255,255,255,.72); color: #1F1C27;
+    background: ${TONE.bar}; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid ${TONE.line}; }
+  #maPkgBack { border: 0; border-radius: 999px; background: rgba(255,255,255,.78); color: ${TONE.ink};
     font: inherit; font-size: 13px; padding: 7px 16px 7px 11px; cursor: pointer;
     box-shadow: inset 0 1px 0 #FFF, 0 4px 14px rgba(110,90,150,.12); }
   #maPkgBack:active { transform: scale(.96); }
-  #maPkgTitle { font-size: 12px; color: #7A6A89; letter-spacing: .2em; }
-  #maPkgFrame { flex: 1; border: 0; width: 100%; background: #EDF1F9; display: block; }
-  #maPkgFrame.hide-shell { margin-top: -52px; }
+  #maPkgTitle { font-size: 12px; color: ${TONE.ink2}; letter-spacing: .2em; }
+  #maPkgFrame { flex: 1; border: 0; width: 100%; background: ${TONE.bg}; display: block; }
 `
 
-// 注入到每个包内部：盖掉外壳残留，让 #app 撑满 iframe。
+// 注入到每个包内部：盖掉外壳残留，让 #app 撑满 iframe，底色统一。
 const PKG_PATCH = `
-  html, body { margin: 0; height: 100%; background: #EDF1F9 !important; }
+  html, body { margin: 0; height: 100%; background: ${TONE.bg} !important; }
   body { display: block !important; }
   #app { width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important;
     border-radius: 0 !important; box-shadow: none !important; }
@@ -49,11 +63,28 @@ const PKG_PATCH = `
   #maPkgPatch { display: none; }
 `
 
+// 三个包的底色各自不同（信箱 #F6F2F5→#E7E0EA 径向渐变、照片墙 #F7F3F6→#EEE8EE、
+// 相册 #F6F0E8 暖米）。信箱和照片墙偏冷紫，和收藏页一致；相册是暖米色，
+// 切进去会明显变调。这里把相册的底色拉到同一个淡紫。
+const PKG_TONE_FIX = `
+  #app { background: ${TONE.bg} !important; }
+  #app::before, #app::after { background: none !important; }
+`
+
 // 三个包都把顶栏做成了 100px 左右（给小程序状态栏留位）。嵌进收藏页后
 // 我们自己有一条 52px 的返回栏，包的顶栏再占 100px 会把内容压得很低。
 // 统一把包顶栏上移，让它贴到我们的返回栏下面。
 const PKG_TOP_FIX = `
   .top, .hd, .hdr, .mtop, .htop { top: 0 !important; }
+`
+
+// 相册书架自带暖色地板和光晕（.sun / .floor），#app 本身是 #F6F0E8 暖米，
+// 切进去会明显变调。这里把 #app 和装饰层都拉到同一个淡紫，保留形状和动画。
+const ALBUM_TONE_FIX = `
+  #app { background: ${TONE.bg} !important; }
+  #shelf { background: ${TONE.bg} !important; }
+  #shelf .sun { background: radial-gradient(closest-side, rgba(196,184,219,.30), rgba(196,184,219,.10) 55%, rgba(196,184,219,0)) !important; }
+  #shelf .floor { background: linear-gradient(180deg, rgba(221,211,236,.55), rgba(206,195,226,.85)) !important; }
 `
 
 let shellStyleInjected = false
@@ -66,10 +97,10 @@ function ensureShellStyle() {
   shellStyleInjected = true
 }
 
-function injectInto(doc, extraCss) {
+function injectInto(doc, pkg) {
   const style = doc.createElement('style')
   style.id = 'maPkgPatch'
-  style.textContent = PKG_PATCH + (extraCss || '') + PKG_TOP_FIX
+  style.textContent = PKG_PATCH + PKG_TOP_FIX + (pkg === 'album' ? ALBUM_TONE_FIX : '')
   doc.head.appendChild(style)
 }
 
@@ -181,7 +212,7 @@ Component({
       doc.write(content)
       doc.close()
 
-      injectInto(doc)
+      injectInto(doc, pkg)
       bridgeStorage(doc)
 
       // 跳到具体那一项。三个包都在启动时挂了自己的全局入口，

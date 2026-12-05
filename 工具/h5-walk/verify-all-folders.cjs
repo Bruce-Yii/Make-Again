@@ -164,6 +164,7 @@ function startServer() {
         appBoxShadow: appStyle ? (appStyle.boxShadow === 'none' ? 'none' : 'HAS') : '?',
         appWidth: app ? app.clientWidth : -1,
         appHeight: app ? app.clientHeight : -1,
+        appBg: appStyle ? appStyle.backgroundColor : '?',
         bodyBg: d && d.body ? fr.contentWindow.getComputedStyle(d.body).backgroundColor : '?'
       }
     })
@@ -174,6 +175,7 @@ function startServer() {
       check('  无圆角外框', pkg.appBorderRadius === '0px', 'radius=' + pkg.appBorderRadius)
       check('  无外框阴影', pkg.appBoxShadow === 'none', 'shadow=' + pkg.appBoxShadow)
       check('  #app 撑满 iframe', pkg.appWidth >= pkg.frameRect.w - 2 && pkg.appHeight >= pkg.frameRect.h - 2, 'app=' + pkg.appWidth + 'x' + pkg.appHeight + ' frame=' + JSON.stringify(pkg.frameRect))
+      check('  底色统一到收藏页淡紫', pkg.bodyBg === 'rgb(244, 241, 250)' && (pkg.appBg === 'rgb(244, 241, 250)' || pkg.appBg === 'rgba(0, 0, 0, 0)'), 'appBg=' + pkg.appBg + ' bodyBg=' + pkg.bodyBg)
     }
     await shot('f' + (i + 1) + '-pkg')
 
