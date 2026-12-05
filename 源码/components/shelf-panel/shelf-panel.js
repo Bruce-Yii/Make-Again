@@ -87,42 +87,64 @@ const ALBUM_TONE_FIX = `
   #shelf .floor { background: linear-gradient(180deg, rgba(221,211,236,.55), rgba(206,195,226,.85)) !important; }
 `
 
-// 信箱撕封条：只保留「点一下撕开」，去掉拖拽。
+// 信箱撕封条：禁掉横向触摸拖拽，只留「点一下撕开」。
 //
-// 原因：QMuse 运行时把 iframe 内的快速横向触摸拖拽判定成平台手势，
-// 会在 touchMove 过程中打印
+// QMuse 运行时把 iframe 内的快速横向触摸拖拽判定成平台手势，
+// touchMove 过程中打印
 //   [QMuseRender] Blocked AlipayJSBridge JSAPI: handleLoggingAction
 // 然后把整个页面（含 QMuse 壳自己的 srcdoc iframe）卸载重建。
-// 实测：鼠标拖拽不触发、点一下不触发、触摸拖拽必触发。
 //
-// 包里 tear() 原本是「拖着小贴纸往左撕，或者点一下自动撕开」，
-// 两种都在。点一下那条路是安全的，所以这里把拖拽入口关掉，
-// 只留点击，并把提示文案从「沿虚线撕开」改成「轻点撕开」，
-// 不让用户去拖。
+// 实测：
+//   鼠标拖拽   不触发卸载（但也撕不开，包只认 pointer/touch）
+//   点一下     不触发，信纸正常展开
+//   触摸拖拽   必触发整页卸载
+//   拦 pointermove（capture）  无效——QMuse 拦的是浏览器层 touch 事件
+//   touchmove 上 preventDefault + stopPropagation（capture）  有效
 //
-// 撕拉条的拖拽监听绑在 .strip 和 .tab 上（pointerdown/move/up），
-// 在捕获阶段拦掉 pointermove 就断掉了拖拽；click 仍会冒到 .ev 上，
-// 触发包自己的自动撕开。
+// 包里 tear() 原本是「拖着小贴纸往左撕，或者点一下自动撕开」。
+// 点一下那条路安全，所以把撕拉条上的拖拽禁掉，click 仍会冒到 .ev 上
+// 触发自动撕开。提示文案也从「沿虚线撕开」改成「轻点撕开」。
+//
+// 作用域必须收窄到撕拉条：信箱还有「上滑翻下一封 / 下滑翻回」，
+// 全局拦 touchmove 会把翻信一起废掉。所以先记 touchstart 落在哪，
+// 只在 .strip / .tab 上 preventDefault。
+//
+// 文案用 MutationObserver 改：tip() 是在撕封条之前才建的，
+// 定时器会跑在它前面，改不到。
 const MAILBOX_TEAR_FIX = `
   .strip, .tab { touch-action: none; }
 `
 const MAILBOX_TEAR_JS = `
   (function () {
-    // 拦掉撕拉条上的拖拽（pointermove），保留 click 自动撕开
-    var block = function (e) {
-      if (e.type === 'pointermove') { e.stopImmediatePropagation(); }
+    var onStrip = false;
+    document.addEventListener('touchstart', function (e) {
+      var t = e.target;
+      onStrip = !!(t && t.closest && t.closest('.strip, .tab'));
+    }, { capture: true, passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (!onStrip) return;
+      e.preventDefault();
+      e.stopPropagation();
+    }, { capture: true, passive: false });
+
+    // 「沿虚线撕开」是在教用户拖拽，改成「轻点撕开」
+    var patch = function (root) {
+      var t = root.querySelector && root.querySelector('.tip');
+      if (t && /撕\\s*开/.test(t.textContent || '')) t.textContent = '轻 点 撕 开';
     };
-    document.addEventListener('pointermove', block, true);
-    // 提示文案：原来说「沿虚线撕开」是在教用户拖拽
-    var fix = function () {
-      var t = document.querySelector('.tip, .tiptext, [class*=tip]');
-      if (t && /撕\\s*开/.test(t.textContent || '')) {
-        t.textContent = '轻 点 撕 开';
-      }
-    };
-    fix();
-    setTimeout(fix, 400);
-    setTimeout(fix, 1200);
+    patch(document);
+    var R = document.querySelector('#read');
+    if (R && window.MutationObserver) {
+      new MutationObserver(function (list) {
+        list.forEach(function (m) {
+          m.addedNodes.forEach(function (n) {
+            if (n.nodeType === 1 && n.classList && n.classList.contains('tip')) {
+              if (/撕\\s*开/.test(n.textContent || '')) n.textContent = '轻 点 撕 开';
+            }
+          });
+        });
+      }).observe(R, { childList: true });
+    }
   })();
 `
 
