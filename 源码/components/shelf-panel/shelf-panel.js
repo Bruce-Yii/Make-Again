@@ -132,6 +132,42 @@ const MAILBOX_TEAR_FIX = `
 `
 const MAILBOX_TEAR_JS = `
   (function () {
+    // 「收起」在打字动画期间也要能点。
+    // 包里 closeLetter() 第一句是 if (busy) return，打字没跑完就点不动。
+    // 收起不需要等打字：hideRead() 会把整张信纸淡出。
+    // 这里在捕获阶段拦 #bar 的点击，命中「收起」就直接收。
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      var btn = t.closest('#bar .pill, #bar button');
+      if (!btn) return;
+      if (!/收起/.test(btn.textContent || '')) return;
+      // 阻止包自己的 onclick（它会被 busy 挡住）
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      var R = document.querySelector('#read');
+      var S = document.querySelector('#stack');
+      var app = document.querySelector('#app');
+      if (!R) return;
+      // 直接收起：移除 on 类、清掉信纸、恢复信封堆
+      R.classList.remove('on');
+      var RBG = document.querySelector('#rbg');
+      if (RBG) { try { RBG.getAnimations().forEach(function (a) { a.cancel() }) } catch (_) {} }
+      ['.paper', '.col', '.tip', '.fly', '.chips', '.attbar', '.rig', '.slotbox'].forEach(function (sel) {
+        R.querySelectorAll(sel).forEach(function (el) { el.remove() });
+      });
+      var bar = document.querySelector('#bar');
+      if (bar) bar.innerHTML = '';
+      if (app) app.classList.add('tray');
+      if (S && S.classList.contains('on')) {
+        // 信封堆已开：重新渲染一次，让最上面那封回到可见
+        try {
+          var pile = document.querySelector('#pile');
+          if (pile) pile.scrollTop = 0;
+        } catch (_) {}
+      }
+    }, true);
+
     var onStrip = false;
     document.addEventListener('touchstart', function (e) {
       var t = e.target;
