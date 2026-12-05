@@ -7,14 +7,14 @@
 //   信件 → 信箱    物品 → 照片墙
 //   照片 → 照片墙  记忆 → 时光相册
 //
-// 三个包放在 public/ 下（构建后到 dist/ 根），iframe 用 src 按需加载。
-// 不内联进主 chunk：三个包合计 10MB，内联会让主 chunk 涨到 29MB，超出发布预算。
+// 三个包内联成 js 模块。为什么不放 public/：
+// 平台不发布 HTML 静态文件（/pkg-xxx.html 返回 500，.txt 返回 404），
+// 只能内联。已压到 2.5MB（图片 130px、去掉内嵌的重复应用和字体）。
 const html = require('./page')
-
 const PKG = {
-  mailbox: 'pkg-mailbox.html',
-  wall: 'pkg-wall.html',
-  album: 'pkg-album.html'
+  mailbox: require('./pkg-mailbox'),
+  wall: require('./pkg-wall'),
+  album: require('./pkg-album')
 }
 const TITLE = { mailbox: '信 箱', wall: '照 片 墙', album: '时 光 相 册' }
 
@@ -49,8 +49,8 @@ Component({
     },
 
     openPkg(pkg) {
-      const file = PKG[pkg]
-      if (!file) return
+      const content = PKG[pkg]
+      if (!content) return
 
       let layer = this._layer
       if (!layer) {
@@ -72,20 +72,26 @@ Component({
       }
 
       layer.querySelector('#maPkgTitle').textContent = TITLE[pkg] || ''
+      layer.style.display = 'flex'
+
       const frame = layer.querySelector('#maPkgFrame')
-      frame.src = 'about:blank'
-      setTimeout(() => {
-        frame.src = file
-        layer.style.display = 'flex'
-      }, 30)
+      const doc = frame.contentWindow.document
+      doc.open()
+      doc.write(content)
+      doc.close()
     },
 
     closePkg() {
       const layer = this._layer
       if (!layer) return
-      const frame = layer.querySelector('#maPkgFrame')
-      if (frame) frame.src = 'about:blank'
       layer.style.display = 'none'
+      const frame = layer.querySelector('#maPkgFrame')
+      if (frame) {
+        const doc = frame.contentWindow.document
+        doc.open()
+        doc.write('')
+        doc.close()
+      }
     },
 
     unmount() {
