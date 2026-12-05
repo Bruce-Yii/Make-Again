@@ -10,6 +10,9 @@
 // 三个包内联成 js 模块。为什么不放 public/：
 // 平台不发布 HTML 静态文件（/pkg-xxx.html 返回 500，.txt 返回 404），
 // 只能内联。已压到 2.5MB（图片 130px、去掉内嵌的重复应用和字体）。
+//
+// 外壳统一：三个包进去后由同一套顶栏承载（‹ 收藏 + 标题），
+// 配色统一到收藏页的浅蓝白，包自己的灰紫只留在内容区。
 const html = require('./page')
 const PKG = {
   mailbox: require('./pkg-mailbox'),
@@ -17,6 +20,96 @@ const PKG = {
   album: require('./pkg-album')
 }
 const TITLE = { mailbox: '信 箱', wall: '照 片 墙', album: '时 光 相 册' }
+
+// 统一外壳样式。三个包各自带 #app{border-radius:40px;box-shadow} 的手机外框，
+// 还有照片墙的底部「聊天/收藏/我的」tab —— 那是小程序预览壳的残留，
+// 嵌进来会变成「应用里又套一个应用」。这里统一盖掉。
+const SHELL_CSS = `
+  #maPkgLayer { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column;
+    background: #EDF1F9; font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; }
+  #maPkgBar { flex: none; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px;
+    background: rgba(237,241,249,.96); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(31,28,39,.06); }
+  #maPkgBack { border: 0; border-radius: 999px; background: rgba(255,255,255,.72); color: #1F1C27;
+    font: inherit; font-size: 13px; padding: 7px 16px 7px 11px; cursor: pointer;
+    box-shadow: inset 0 1px 0 #FFF, 0 4px 14px rgba(110,90,150,.12); }
+  #maPkgBack:active { transform: scale(.96); }
+  #maPkgTitle { font-size: 12px; color: #7A6A89; letter-spacing: .2em; }
+  #maPkgFrame { flex: 1; border: 0; width: 100%; background: #EDF1F9; display: block; }
+  #maPkgFrame.hide-shell { margin-top: -52px; }
+`
+
+// 注入到每个包内部：盖掉外壳残留，让 #app 撑满 iframe。
+const PKG_PATCH = `
+  html, body { margin: 0; height: 100%; background: #EDF1F9 !important; }
+  body { display: block !important; }
+  #app { width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important;
+    border-radius: 0 !important; box-shadow: none !important; }
+  .tb { display: none !important; }            /* 照片墙底部「聊天/收藏/我的」 */
+  #maPkgPatch { display: none; }
+`
+
+// 三个包都把顶栏做成了 100px 左右（给小程序状态栏留位）。嵌进收藏页后
+// 我们自己有一条 52px 的返回栏，包的顶栏再占 100px 会把内容压得很低。
+// 统一把包顶栏上移，让它贴到我们的返回栏下面。
+const PKG_TOP_FIX = `
+  .top, .hd, .hdr, .mtop, .htop { top: 0 !important; }
+`
+
+let shellStyleInjected = false
+function ensureShellStyle() {
+  if (shellStyleInjected || typeof document === 'undefined') return
+  const style = document.createElement('style')
+  style.id = 'maPkgShellStyle'
+  style.textContent = SHELL_CSS
+  document.head.appendChild(style)
+  shellStyleInjected = true
+}
+
+function injectInto(doc, extraCss) {
+  const style = doc.createElement('style')
+  style.id = 'maPkgPatch'
+  style.textContent = PKG_PATCH + (extraCss || '') + PKG_TOP_FIX
+  doc.head.appendChild(style)
+}
+
+// 三个包各自用 localStorage 存数据。iframe 是 about:blank（doc.write），
+// 拿不到外层 origin 的存储，会一直读空。这里把外层存储桥接进去。
+function bridgeStorage(doc) {
+  const w = doc.defaultView
+  if (!w || !w.localStorage) return
+  const prefix = '__maPkg:' + (doc.title || 'pkg') + ':'
+  try {
+    const real = w.localStorage
+    const shim = {
+      getItem(k) {
+        try { const v = window.localStorage.getItem(prefix + k); if (v !== null) return v } catch (_) {}
+        try { return real.getItem(k) } catch (_) { return null }
+      },
+      setItem(k, v) {
+        try { window.localStorage.setItem(prefix + k, String(v)) } catch (_) {}
+        try { real.setItem(k, String(v)) } catch (_) {}
+      },
+      removeItem(k) {
+        try { window.localStorage.removeItem(prefix + k) } catch (_) {}
+        try { real.removeItem(k) } catch (_) {}
+      },
+      clear() {
+        try {
+          Object.keys(window.localStorage).forEach((key) => {
+            if (key.indexOf(prefix) === 0) window.localStorage.removeItem(key)
+          })
+        } catch (_) {}
+        try { real.clear() } catch (_) {}
+      },
+      key(i) {
+        try { return real.key(i) } catch (_) { return null }
+      },
+      get length() { try { return real.length } catch (_) { return 0 } }
+    }
+    Object.defineProperty(w, 'localStorage', { value: shim, configurable: true })
+  } catch (_) {}
+}
 
 Component({
   lifetimes: {
@@ -29,6 +122,8 @@ Component({
       if (typeof document === 'undefined') return
       const host = document.querySelector('[data-pkg="shelf"]')
       if (!host) return
+
+      ensureShellStyle()
 
       const frame = document.createElement('iframe')
       frame.setAttribute('title', '收藏')
@@ -43,29 +138,26 @@ Component({
       this._frame = frame
       this._host = host
 
-      // 收藏页里点卡片时会调 parent.maOpenPkg(pkg, idx)
+      // 收藏页里点卡片时会调 parent.maOpenPkg(pkg, idx) / parent.maOpenLetter()
       window.maOpenPkg = (pkg, idx) => this.openPkg(pkg, idx)
+      window.maOpenLetter = () => this.openPkg('mailbox', 0)
       window.maClosePkg = () => this.closePkg()
     },
 
-    openPkg(pkg) {
+    openPkg(pkg, idx) {
       const content = PKG[pkg]
       if (!content) return
 
       let layer = this._layer
       if (!layer) {
         layer = document.createElement('div')
-        layer.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#D9D2DF;display:flex;flex-direction:column'
+        layer.id = 'maPkgLayer'
         layer.innerHTML =
-          '<div style="flex:none;display:flex;align-items:center;gap:10px;padding:14px 16px;' +
-          'background:rgba(217,210,223,.95);backdrop-filter:blur(12px);' +
-          'border-bottom:1px solid rgba(74,61,88,.12)">' +
-          '<button id="maPkgBack" style="border:1px solid rgba(74,61,88,.25);border-radius:999px;' +
-          'background:rgba(255,255,255,.6);color:#4A3D58;font:inherit;font-size:13px;' +
-          'padding:6px 16px 6px 10px;cursor:pointer">‹ 收藏</button>' +
-          '<span id="maPkgTitle" style="font-size:12px;color:#7A6A89;letter-spacing:.2em"></span>' +
+          '<div id="maPkgBar">' +
+          '<button id="maPkgBack" type="button">‹ 收藏</button>' +
+          '<span id="maPkgTitle"></span>' +
           '</div>' +
-          '<iframe id="maPkgFrame" style="flex:1;border:0;width:100%;background:#D9D2DF"></iframe>'
+          '<iframe id="maPkgFrame" title="收藏内容"></iframe>'
         document.body.appendChild(layer)
         layer.querySelector('#maPkgBack').addEventListener('click', () => this.closePkg())
         this._layer = layer
@@ -74,33 +166,85 @@ Component({
       layer.querySelector('#maPkgTitle').textContent = TITLE[pkg] || ''
       layer.style.display = 'flex'
 
-      const frame = layer.querySelector('#maPkgFrame')
+      // 每次都新建 iframe。复用同一个 iframe 会共用 window，三个包顶层都有
+      // `const A` 这类声明，doc.open() 不清全局作用域，第二次打开就整包
+      // SyntaxError，脚本全不执行（DOM 在所以看着像正常）。
+      const old = layer.querySelector('#maPkgFrame')
+      if (old) old.remove()
+      const frame = document.createElement('iframe')
+      frame.id = 'maPkgFrame'
+      frame.setAttribute('title', '收藏内容')
+      layer.appendChild(frame)
+
       const doc = frame.contentWindow.document
       doc.open()
       doc.write(content)
       doc.close()
+
+      injectInto(doc)
+      bridgeStorage(doc)
+
+      // 跳到具体那一项。三个包都在启动时挂了自己的全局入口，
+      // 这里在文档写完后调用；找不到入口就停在包首页，不报错。
+      this._pending = { pkg, idx }
+      const w = frame.contentWindow
+      const jump = () => {
+        const p = this._pending
+        if (!p) return
+        try { this.jumpTo(w, p.pkg, p.idx) } catch (_) {}
+      }
+      if (w.document.readyState === 'complete') setTimeout(jump, 60)
+      else w.addEventListener('load', () => setTimeout(jump, 60), { once: true })
+      // 兜底：包可能用 rAF 初始化，第二帧再试一次
+      setTimeout(jump, 600)
+    },
+
+    // 各包没有统一的「打开第 n 项」接口，这里按包分别处理。
+    jumpTo(w, pkg, idx) {
+      if (typeof idx !== 'number' || idx < 0) return
+      const doc = w.document
+
+      if (pkg === 'mailbox') {
+        // 信箱：停在邮筒首页，用户自己点开门、翻信。
+        // 它的翻信只认上滑/下滑手势，没有可编程入口，硬改会把手感弄坏。
+        return
+      }
+
+      if (pkg === 'wall') {
+        // 照片墙：数据项带 data-i，点开详情
+        const items = doc.querySelectorAll('#items [data-i], #items .it, #items > *')
+        const el = items[idx]
+        if (el) el.click()
+        return
+      }
+
+      if (pkg === 'album') {
+        // 时光相册：书架上第 idx 本书
+        const books = doc.querySelectorAll('#row .bk, #row > *')
+        const el = books[idx]
+        if (el) el.click()
+      }
     },
 
     closePkg() {
       const layer = this._layer
       if (!layer) return
+      this._pending = null
       layer.style.display = 'none'
+      // 直接移除 iframe：留着会让包里的 rAF 循环和音频继续跑。
       const frame = layer.querySelector('#maPkgFrame')
-      if (frame) {
-        const doc = frame.contentWindow.document
-        doc.open()
-        doc.write('')
-        doc.close()
-      }
+      if (frame) frame.remove()
     },
 
     unmount() {
       window.maOpenPkg = null
       window.maClosePkg = null
+      window.maOpenLetter = null
       if (this._layer) { this._layer.remove(); this._layer = null }
       if (this._host) this._host.innerHTML = ''
       this._frame = null
       this._host = null
+      this._pending = null
     }
   }
 })
