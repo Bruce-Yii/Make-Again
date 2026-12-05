@@ -54,3 +54,6 @@ Thumbs.db
 
 # 旧源码快照，已被 源码/ 取代
 makeagain-源码-*.zip
+
+# 压缩前的备份（体积大，不进版本库）
+源码/components/shelf-panel/*.bak-*
