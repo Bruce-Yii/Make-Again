@@ -1,0 +1,3 @@
+/* 收藏面板：撑满聊天页的内容区，里面是一个 iframe */
+.sp { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.sp-host { flex: 1; position: relative; overflow: hidden; }

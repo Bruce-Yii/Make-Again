@@ -148,6 +148,17 @@ function buildNativePages() {
       modules[key] = read(key)
     }
   }
+  // 组件目录下的其它模块（shelf-panel 的 page.js 就是 1.4MB 的收藏页 HTML）
+  for (const name of fs.readdirSync(path.join(root, 'components'))) {
+    const dir = 'components/' + name
+    if (!fs.existsSync(path.join(root, dir))) continue
+    for (const file of fs.readdirSync(path.join(root, dir))) {
+      if (!file.endsWith('.js')) continue
+      const key = dir + '/' + file
+      if (modules[key]) continue
+      modules[key] = read(key)
+    }
+  }
   const script = [
     read('node_modules/morphdom/dist/morphdom-umd.min.js'),
     'window.__maNativeSources = ' + serialize(modules) + ';',

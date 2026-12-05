@@ -4,6 +4,7 @@
   <block wx:if="{{ready}}">
     
     <scroll-view wx:if="{{pane === 'memories'}}" class="message-scroll" scroll-y enhanced show-scrollbar="{{false}}"><memories-panel id="memories" stamp="{{memoriesStamp}}" bind:writeletter="writeLetter" bind:addphoto="addPhoto" bind:additem="addItem"/></scroll-view>
+    <view wx:elif="{{pane === 'collection'}}" class="pane-collection"><shelf-panel/></view>
     <scroll-view wx:else class="message-scroll" scroll-y scroll-into-view="{{scrollTarget}}" scroll-with-animation bindtap="blurInput"><view class="message-content">
       <view wx:if="{{!messages.length}}" class="chat-hero">
         <ma-light size="{{260}}" state="{{typing ? 'thinking' : 'idle'}}"/>

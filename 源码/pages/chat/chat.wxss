@@ -172,3 +172,6 @@ page { height: 100%; overflow: hidden; }
   background: rgba(255,255,255,.82); box-shadow: inset 1rpx 1rpx 0 #FFF, 0 12rpx 30rpx rgba(96,74,128,.16); animation: picker-in .3s cubic-bezier(.3,1.4,.5,1) both; transform-origin: 80% 100%; }
 .emoji-item { width: 12.5%; text-align: center; font-size: 46rpx; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) { .reaction-badge, .reaction-picker, .emoji-panel { animation: none; } }
+
+/* 收藏 pane：撑满内容区，里面是 shelf-panel（透明文件夹） */
+.pane-collection { position: absolute; inset: 0; overflow: hidden; }

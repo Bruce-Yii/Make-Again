@@ -7,9 +7,10 @@
         <view wx:else class="tb-avatar-empty"><t-icon name="user" size="36rpx"/></view>
       </button>
       <view class="tb-seg" role="tablist">
-        <view class="tb-seg-thumb" style="transform: translateX({{active === 'memories' ? 100 : 0}}%);"></view>
+        <view class="tb-seg-thumb" style="transform: translateX({{active === 'memories' ? 100 : active === 'collection' ? 200 : 0}}%);"></view>
         <view class="tb-seg-item {{active === 'chat' ? 'is-on' : ''}}" role="tab" data-key="chat" bindtap="onSwitch">陪伴</view>
         <view class="tb-seg-item {{active === 'memories' ? 'is-on' : ''}}" role="tab" data-key="memories" bindtap="onSwitch">回忆</view>
+        <view class="tb-seg-item {{active === 'collection' ? 'is-on' : ''}}" role="tab" data-key="collection" bindtap="onSwitch">收藏</view>
       </view>
       <view class="tb-round-space"></view>
     </block>

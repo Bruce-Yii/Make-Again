@@ -28,7 +28,8 @@
     "t-dialog": "tdesign-miniprogram/dialog/dialog",
     "ma-topbar": "/components/ma-topbar/ma-topbar",
     "ma-light": "/components/ma-light/ma-light",
-    "ma-sheet": "/components/ma-sheet/ma-sheet"
+    "ma-sheet": "/components/ma-sheet/ma-sheet",
+    "shelf-panel": "/components/shelf-panel/shelf-panel"
   },
   "permission": {
     "scope.record": {
